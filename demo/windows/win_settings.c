@@ -38,7 +38,6 @@ static void on_open_confirm(lv_event_t *e)
 {
 	(void)e;
 	(void)app_ui_manage_show_win(APP_UI_WIN_ID_CONFIRM, NULL);
-	demo_ui_notify_stack_changed();
 	demo_ui_set_banner("Pushed Confirm (Esc or jump back to Home)");
 }
 
@@ -46,7 +45,6 @@ static void on_close_self(lv_event_t *e)
 {
 	(void)e;
 	(void)app_ui_manage_close_top_win_try_id(APP_UI_WIN_ID_SETTINGS);
-	demo_ui_notify_stack_changed();
 }
 
 static void on_post_top_down(lv_event_t *e)

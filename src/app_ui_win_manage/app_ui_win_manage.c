@@ -259,18 +259,60 @@ static bool win_manage_raise_existing_to_top(const app_ui_win_registry_ops_t * t
     return true;
 }
 
-bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
+/* ---------- 导航入队：CLICKED 内只排队，timer 返回后 nav_process 再 apply ---------- */
+
+typedef enum {
+    APP_UI_NAV_SHOW = 0,
+    APP_UI_NAV_CLOSE_TOP,
+    APP_UI_NAV_CLOSE_TRY_ID,
+    APP_UI_NAV_CLOSE_UNTIL
+} app_ui_nav_op_t;
+
+typedef struct {
+    app_ui_nav_op_t op;
+    app_ui_win_id_t win_id;
+    void * user_data;
+} app_ui_nav_req_t;
+
+#define APP_UI_NAV_QUEUE_CAP 8U
+
+static app_ui_nav_req_t s_nav_q[APP_UI_NAV_QUEUE_CAP];
+static size_t s_nav_head;
+static size_t s_nav_count;
+static bool s_nav_processing;
+
+static bool win_manage_nav_enqueue(const app_ui_nav_req_t * req)
+{
+    size_t tail;
+
+    if (req == NULL)
+    {
+        return false;
+    }
+
+    if (s_nav_count >= APP_UI_NAV_QUEUE_CAP)
+    {
+        LV_LOG_WARN("win manage nav: queue full, drop op=%u win_id=%u",
+                    (unsigned)req->op, (unsigned)req->win_id);
+        return false;
+    }
+
+    tail = (s_nav_head + s_nav_count) % APP_UI_NAV_QUEUE_CAP;
+    s_nav_q[tail] = *req;
+    s_nav_count++;
+    return true;
+}
+
+static bool win_manage_show_win_apply(app_ui_win_id_t win_id, void * user_data)
 {
     const app_ui_win_registry_ops_t * ops = app_ui_win_registry_find_ops_by_id(win_id);
 
-    // 检查窗口是否已注册
     if (ops == NULL)
     {
         LV_LOG_WARN("win manage show: win_id=%u not registered", (unsigned)win_id);
         return false;
     }
 
-    // 如果窗口已经是顶层，直接返回成功
     if (app_ui_manage_win_is_top(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already top",
@@ -278,7 +320,6 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return true;
     }
 
-    // 确保层栈已初始化
     if (!layer_stack_ensure())
     {
         LV_LOG_WARN("win manage show: layer stack init failed, win_id=%u name=%s",
@@ -286,7 +327,6 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return false;
     }
 
-    // 如果窗口已打开但不在顶层，将其提升到顶层
     if (app_ui_manage_win_is_open(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already open, raising",
@@ -294,7 +334,6 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return win_manage_raise_existing_to_top(ops);
     }
 
-    // 检查栈是否已满
     if (stack_is_full(s_ui_layer_stack))
     {
         LV_LOG_WARN("win manage show: stack full, win_id=%u name=%s depth=%u",
@@ -303,7 +342,6 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return false;
     }
 
-    // 如果有其他窗口存在，先失活当前顶层窗口
     if (stack_depth(s_ui_layer_stack) > 0U)
     {
         void * prev_p;
@@ -320,7 +358,6 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         }
     }
 
-    // 将新窗口的操作函数指针压入栈
     {
         const app_ui_win_registry_ops_t * push_ops = ops;
 
@@ -336,7 +373,6 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
                 (unsigned)win_id, win_manage_id_name(win_id),
                 (unsigned)stack_depth(s_ui_layer_stack), user_data);
 
-    // 创建窗口（如果提供了on_create回调）
     if (ops->on_create != NULL)
     {
         LV_LOG_USER("win manage show: on_create name=%s user_data=%p",
@@ -344,7 +380,6 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         ops->on_create(user_data);
     }
 
-    // 激活窗口
     if (ops->on_activate != NULL)
     {
         LV_LOG_USER("win manage show: on_activate name=%s", win_manage_id_name(win_id));
@@ -362,10 +397,11 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
     return true;
 }
 
-bool app_ui_manage_close_top_win(void)
+static bool win_manage_close_top_win_apply(void)
 {
     void * top_p;
     const app_ui_win_registry_ops_t * top_o;
+    const app_ui_win_registry_ops_t * next_o = NULL;
 
     if (stack_depth(s_ui_layer_stack) <= 1U)
     {
@@ -383,6 +419,17 @@ bool app_ui_manage_close_top_win(void)
 
     top_o = (const app_ui_win_registry_ops_t *)top_p;
 
+    /* 先取下层：必须先 lv_scr_load 再 del 旧活动屏，否则 act_scr=NULL 时切屏可空转 */
+    if (stack_depth(s_ui_layer_stack) >= 2U)
+    {
+        void * next_p;
+
+        if (stack_lookup(s_ui_layer_stack, stack_depth(s_ui_layer_stack) - 2U, &next_p))
+        {
+            next_o = (const app_ui_win_registry_ops_t *)next_p;
+        }
+    }
+
     LV_LOG_USER("win manage close top: name=%s depth_before=%u",
                 win_manage_ops_name(top_o), (unsigned)stack_depth(s_ui_layer_stack));
 
@@ -390,6 +437,13 @@ bool app_ui_manage_close_top_win(void)
     {
         LV_LOG_USER("win manage close top: on_deactivate name=%s", win_manage_ops_name(top_o));
         top_o->on_deactivate();
+    }
+
+    if (next_o != NULL && next_o->on_activate != NULL)
+    {
+        LV_LOG_USER("win manage close top: on_activate name=%s (before destroy)",
+                    win_manage_ops_name(next_o));
+        next_o->on_activate();
     }
 
     if (top_o != NULL && top_o->on_destroy != NULL)
@@ -400,31 +454,15 @@ bool app_ui_manage_close_top_win(void)
 
     (void)stack_pop(s_ui_layer_stack, &top_p);
 
-    /* 顶层 on_destroy 后恢复 lv_layer_top 按键焦点 */
     app_keys_route_refocus();
 
-    if (stack_depth(s_ui_layer_stack) > 0U)
-    {
-        void * nw_p;
-
-        if (stack_peek(s_ui_layer_stack, &nw_p))
-        {
-            const app_ui_win_registry_ops_t * const nw = (const app_ui_win_registry_ops_t *)nw_p;
-
-            if (nw != NULL && nw->on_activate != NULL)
-            {
-                LV_LOG_USER("win manage close top: on_activate name=%s", win_manage_ops_name(nw));
-                nw->on_activate();
-            }
-            LV_LOG_USER("win manage close top: done depth=%u top=%s",
-                        (unsigned)stack_depth(s_ui_layer_stack), win_manage_ops_name(nw));
-        }
-    }
+    LV_LOG_USER("win manage close top: done depth=%u top=%s",
+                (unsigned)stack_depth(s_ui_layer_stack), win_manage_ops_name(next_o));
 
     return true;
 }
 
-bool app_ui_manage_close_top_win_try_id(app_ui_win_id_t win_id)
+static bool win_manage_close_top_win_try_id_apply(app_ui_win_id_t win_id)
 {
     if (!app_ui_manage_win_is_top(win_id))
     {
@@ -432,10 +470,10 @@ bool app_ui_manage_close_top_win_try_id(app_ui_win_id_t win_id)
         return false;
     }
     LV_LOG_USER("win manage close try_id: win_id=%u", (unsigned)win_id);
-    return app_ui_manage_close_top_win();
+    return win_manage_close_top_win_apply();
 }
 
-void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id)
+static void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id)
 {
     const app_ui_win_registry_ops_t * ops = app_ui_win_registry_find_ops_by_id(win_id);
 
@@ -451,12 +489,132 @@ void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id)
 
     while (app_ui_manage_get_win_num() > 1U && get_top_win_ops() != ops)
     {
-        (void)app_ui_manage_close_top_win();
+        if (!win_manage_close_top_win_apply())
+        {
+            break;
+        }
     }
 
     LV_LOG_USER("win manage close until: done win_id=%u name=%s depth=%u",
                 (unsigned)win_id, win_manage_id_name(win_id),
                 (unsigned)app_ui_manage_get_win_num());
+}
+
+bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
+{
+    app_ui_nav_req_t req;
+
+    if (app_ui_win_registry_find_ops_by_id(win_id) == NULL)
+    {
+        LV_LOG_WARN("win manage show: win_id=%u not registered", (unsigned)win_id);
+        return false;
+    }
+
+    if (app_ui_manage_win_is_top(win_id))
+    {
+        LV_LOG_USER("win manage show: win_id=%u name=%s already top",
+                    (unsigned)win_id, win_manage_id_name(win_id));
+        return true;
+    }
+
+    req.op = APP_UI_NAV_SHOW;
+    req.win_id = win_id;
+    req.user_data = user_data;
+    return win_manage_nav_enqueue(&req);
+}
+
+bool app_ui_manage_close_top_win(void)
+{
+    app_ui_nav_req_t req;
+
+    if (stack_depth(s_ui_layer_stack) <= 1U)
+    {
+        LV_LOG_WARN("win manage close top: refused, depth=%u (keep root)",
+                    (unsigned)stack_depth(s_ui_layer_stack));
+        return false;
+    }
+
+    req.op = APP_UI_NAV_CLOSE_TOP;
+    req.win_id = APP_UI_WIN_ID_COUNT;
+    req.user_data = NULL;
+    return win_manage_nav_enqueue(&req);
+}
+
+bool app_ui_manage_close_top_win_try_id(app_ui_win_id_t win_id)
+{
+    app_ui_nav_req_t req;
+
+    if (!app_ui_manage_win_is_top(win_id))
+    {
+        LV_LOG_WARN("win manage close try_id: win_id=%u not top", (unsigned)win_id);
+        return false;
+    }
+
+    req.op = APP_UI_NAV_CLOSE_TRY_ID;
+    req.win_id = win_id;
+    req.user_data = NULL;
+    return win_manage_nav_enqueue(&req);
+}
+
+void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id)
+{
+    app_ui_nav_req_t req;
+
+    if (app_ui_win_registry_find_ops_by_id(win_id) == NULL)
+    {
+        LV_LOG_WARN("win manage close until: win_id=%u not registered", (unsigned)win_id);
+        return;
+    }
+
+    req.op = APP_UI_NAV_CLOSE_UNTIL;
+    req.win_id = win_id;
+    req.user_data = NULL;
+    (void)win_manage_nav_enqueue(&req);
+}
+
+void app_ui_manage_nav_process(void)
+{
+    if (s_nav_processing)
+    {
+        return;
+    }
+
+    s_nav_processing = true;
+
+    if (s_nav_count > 0U)
+    {
+
+        while (s_nav_count > 0U)
+        {
+            app_ui_nav_req_t req = s_nav_q[s_nav_head];
+
+            s_nav_head = (s_nav_head + 1U) % APP_UI_NAV_QUEUE_CAP;
+            s_nav_count--;
+
+
+            switch (req.op)
+            {
+            case APP_UI_NAV_SHOW:
+                (void)win_manage_show_win_apply(req.win_id, req.user_data);
+                break;
+            case APP_UI_NAV_CLOSE_TOP:
+                (void)win_manage_close_top_win_apply();
+                break;
+            case APP_UI_NAV_CLOSE_TRY_ID:
+                (void)win_manage_close_top_win_try_id_apply(req.win_id);
+                break;
+            case APP_UI_NAV_CLOSE_UNTIL:
+                win_manage_close_win_until_top_is_apply(req.win_id);
+                break;
+            default:
+                LV_LOG_WARN("win manage nav: unknown op=%u", (unsigned)req.op);
+                break;
+            }
+        }
+
+    }
+
+    s_nav_processing = false;
 }
 
 size_t app_ui_manage_get_win_num(void)
@@ -538,7 +696,8 @@ void app_ui_manage_create_roots_win(void)
         {
             LV_LOG_USER("win manage create roots: win_id=%u name=%s",
                         (unsigned)win_id, win_manage_id_name(win_id));
-            (void)app_ui_manage_show_win(win_id, o->win_boot_user_data);
+            /* 启动时尚无主循环：同步 apply，不走入队 */
+            (void)win_manage_show_win_apply(win_id, o->win_boot_user_data);
             break;
         }
     }

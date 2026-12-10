@@ -46,7 +46,6 @@ static void on_close(lv_event_t *e)
 {
 	(void)e;
 	(void)app_ui_manage_close_top_win_try_id(APP_UI_WIN_ID_ABOUT);
-	demo_ui_notify_stack_changed();
 }
 
 static void about_on_create(void *user_data)

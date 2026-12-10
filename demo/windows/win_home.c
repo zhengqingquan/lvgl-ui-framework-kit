@@ -28,7 +28,6 @@ static void on_open_settings(lv_event_t *e)
 {
 	(void)e;
 	(void)app_ui_manage_show_win(APP_UI_WIN_ID_SETTINGS, NULL);
-	demo_ui_notify_stack_changed();
 	demo_ui_set_banner("Opened Settings (show/on_create/on_activate)");
 }
 
@@ -36,7 +35,6 @@ static void on_open_about(lv_event_t *e)
 {
 	(void)e;
 	(void)app_ui_manage_show_win(APP_UI_WIN_ID_ABOUT, NULL);
-	demo_ui_notify_stack_changed();
 	demo_ui_set_banner("Opened About");
 }
 

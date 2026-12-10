@@ -42,6 +42,8 @@ int main(int argc, char **argv)
 		(void)ui_lv_async_drain();
 		(void)app_ui_manage_event_process(0);
 		lv_timer_handler();
+		/* CLICKED 内只入队；离开 timer 后再 destroy / lv_scr_load */
+		app_ui_manage_nav_process();
 		usleep(5 * 1000);
 	}
 

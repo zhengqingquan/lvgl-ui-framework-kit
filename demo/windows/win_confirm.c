@@ -22,7 +22,6 @@ static void on_close_self(lv_event_t *e)
 {
 	(void)e;
 	(void)app_ui_manage_close_top_win();
-	demo_ui_notify_stack_changed();
 	demo_ui_set_banner("Confirm closed (close_top) -> Settings");
 }
 
@@ -30,7 +29,6 @@ static void on_close_to_home(lv_event_t *e)
 {
 	(void)e;
 	app_ui_manage_close_win_until_top_is(APP_UI_WIN_ID_HOME);
-	demo_ui_notify_stack_changed();
 	demo_ui_set_banner("close_until_top_is(HOME): popped Settings+Confirm");
 }
 
