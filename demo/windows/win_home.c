@@ -143,7 +143,7 @@ static bool home_on_event(const app_ui_event_t *e)
 		if (e->evt_code == (uint32_t)APP_UI_EVT_WORKER_TICK) {
 			s_worker_seen = (unsigned)(uintptr_t)e->evt_param;
 			refresh_ping_lbl();
-			demo_ui_set_banner("Worker -> ui_lv_async_post -> UI thread");
+			demo_ui_set_banner("Worker -> app_ui_thread_post -> UI thread");
 			return true;
 		}
 		if (e->evt_code == (uint32_t)APP_UI_EVT_STATUS_MSG) {

@@ -1,6 +1,6 @@
 /**
  * @file demo_worker.c
- * @brief 后台线程经 ui_lv_async_post 投递到 UI 线程
+ * @brief 后台线程经 app_ui_thread_post 投递到 UI 线程
  */
 
 #include "demo_worker.h"
@@ -15,7 +15,7 @@
 #include "app_event/app_event.h"
 #include "app_event/app_ui_evt_defs.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
-#include "ui_lv_async_post/ui_lv_async_post.h"
+#include "app_ui_thread_post/app_ui_thread_post.h"
 
 static pthread_t s_thread;
 static volatile bool s_run;
@@ -42,7 +42,7 @@ static void *worker_main(void *arg)
 
 	while (s_run) {
 		s_ticks++;
-		(void)ui_lv_async_post(worker_on_ui, (void *)(uintptr_t)s_ticks);
+		(void)app_ui_thread_post(worker_on_ui, (void *)(uintptr_t)s_ticks);
 		/* 约 1s；Windows MinGW 有 usleep */
 		usleep(1000 * 1000);
 	}

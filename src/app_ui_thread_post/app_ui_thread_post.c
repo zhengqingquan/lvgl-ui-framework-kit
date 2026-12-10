@@ -1,10 +1,10 @@
 /**
- * @file ui_lv_async_post.c
+ * @file app_ui_thread_post.c
  *
- * @brief 跨线程 UI 回调队列：worker 只入队，主循环 drain 再碰 LVGL
+ * @brief 跨线程 UI 回调队列：worker 只入队，主循环 process 再碰 LVGL
  */
 
-#include "ui_lv_async_post/ui_lv_async_post.h"
+#include "app_ui_thread_post/app_ui_thread_post.h"
 
 #include <errno.h>
 #include <stddef.h>
@@ -12,32 +12,32 @@
 
 #include <pthread.h>
 
-#define UI_LV_ASYNC_QUEUE_CAP 64U
+#define APP_UI_THREAD_POST_QUEUE_CAP 64U
 
-typedef struct ui_lv_async_item {
-	ui_lv_async_cb_t cb;
+typedef struct app_ui_thread_post_item {
+	app_ui_thread_cb_t cb;
 	void *user_data;
-} ui_lv_async_item_t;
+} app_ui_thread_post_item_t;
 
 static pthread_mutex_t s_mu = PTHREAD_MUTEX_INITIALIZER;
-static ui_lv_async_item_t s_q[UI_LV_ASYNC_QUEUE_CAP];
+static app_ui_thread_post_item_t s_q[APP_UI_THREAD_POST_QUEUE_CAP];
 static unsigned s_head;
 static unsigned s_count;
 
-static int ui_lv_async_queue_has_locked(ui_lv_async_cb_t cb, void *user_data)
+static int app_ui_thread_post_queue_has_locked(app_ui_thread_cb_t cb, void *user_data)
 {
 	unsigned i;
 	unsigned idx;
 
 	for (i = 0; i < s_count; i++) {
-		idx = (s_head + i) % UI_LV_ASYNC_QUEUE_CAP;
+		idx = (s_head + i) % APP_UI_THREAD_POST_QUEUE_CAP;
 		if (s_q[idx].cb == cb && s_q[idx].user_data == user_data)
 			return 1;
 	}
 	return 0;
 }
 
-int ui_lv_async_post(ui_lv_async_cb_t cb, void *user_data)
+int app_ui_thread_post(app_ui_thread_cb_t cb, void *user_data)
 {
 	unsigned tail;
 
@@ -45,15 +45,15 @@ int ui_lv_async_post(ui_lv_async_cb_t cb, void *user_data)
 		return -EINVAL;
 
 	pthread_mutex_lock(&s_mu);
-	if (ui_lv_async_queue_has_locked(cb, user_data)) {
+	if (app_ui_thread_post_queue_has_locked(cb, user_data)) {
 		pthread_mutex_unlock(&s_mu);
 		return 0;
 	}
-	if (s_count >= UI_LV_ASYNC_QUEUE_CAP) {
+	if (s_count >= APP_UI_THREAD_POST_QUEUE_CAP) {
 		pthread_mutex_unlock(&s_mu);
 		return -EBUSY;
 	}
-	tail = (s_head + s_count) % UI_LV_ASYNC_QUEUE_CAP;
+	tail = (s_head + s_count) % APP_UI_THREAD_POST_QUEUE_CAP;
 	s_q[tail].cb = cb;
 	s_q[tail].user_data = user_data;
 	s_count++;
@@ -61,20 +61,20 @@ int ui_lv_async_post(ui_lv_async_cb_t cb, void *user_data)
 	return 0;
 }
 
-int ui_lv_async_post_heap(ui_lv_async_cb_t cb, void *user_data)
+int app_ui_thread_post_heap(app_ui_thread_cb_t cb, void *user_data)
 {
 	int ret;
 
-	ret = ui_lv_async_post(cb, user_data);
+	ret = app_ui_thread_post(cb, user_data);
 	if (ret != 0 && user_data != NULL)
 		free(user_data);
 	return ret;
 }
 
-unsigned ui_lv_async_drain(void)
+unsigned app_ui_thread_process(void)
 {
 	unsigned n = 0;
-	ui_lv_async_item_t item;
+	app_ui_thread_post_item_t item;
 
 	for (;;) {
 		pthread_mutex_lock(&s_mu);
@@ -83,7 +83,7 @@ unsigned ui_lv_async_drain(void)
 			break;
 		}
 		item = s_q[s_head];
-		s_head = (s_head + 1U) % UI_LV_ASYNC_QUEUE_CAP;
+		s_head = (s_head + 1U) % APP_UI_THREAD_POST_QUEUE_CAP;
 		s_count--;
 		pthread_mutex_unlock(&s_mu);
 

@@ -13,7 +13,7 @@
 
 #include "app_keys/app_keys.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
-#include "ui_lv_async_post/ui_lv_async_post.h"
+#include "app_ui_thread_post/app_ui_thread_post.h"
 
 #include "demo_hal.h"
 #include "demo_worker.h"
@@ -39,7 +39,7 @@ int main(int argc, char **argv)
 	fprintf(stderr, "[demo] running — close window or Ctrl+C to quit\n");
 
 	for (;;) {
-		(void)ui_lv_async_drain();
+		(void)app_ui_thread_process();
 		(void)app_ui_manage_event_process(0);
 		lv_timer_handler();
 		/* CLICKED 内只入队；离开 timer 后再 destroy / lv_scr_load */

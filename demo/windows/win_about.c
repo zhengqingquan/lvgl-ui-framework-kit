@@ -35,7 +35,7 @@ static void refresh_body(void)
 		 "* Window registry + stack show/raise/close\n"
 		 "* Event FIFO: top / top_down / win / broadcast\n"
 		 "* Key whitelist feed -> top on_event\n"
-		 "* ui_lv_async_post cross-thread queue\n"
+		 "* app_ui_thread_post cross-thread queue\n"
 		 "* logical_deliver_stack loop guard\n"
 		 "\nWorker tick (async): %u",
 		 s_worker_seen);
