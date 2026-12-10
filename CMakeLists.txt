@@ -27,41 +27,20 @@ option(LVGL_UI_FW_USE_EXAMPLE_PORT
     "Build example window registry list (app_ui_win_registry_list)" ON)
 
 # -----------------------------------------------------------------------------
-# 库文件列表（按功能目录；.c/.h 成对，仅 .c 参与编译）
+# 库源文件：自动收集 src/、deps/ 下全部 .c/.h（.h 仅 IDE 浏览）
+# CONFIGURE_DEPENDS：增删文件后下次构建会重新扫描
 # -----------------------------------------------------------------------------
-set(LVGL_UI_FW_SOURCES
-    # 事件载荷辅助
-    src/app_event/app_event.c
-    src/app_event/app_event.h
-    src/app_event/app_ui_evt_defs.h
-    # 层栈 show/close + 事件 FIFO
-    src/app_ui_win_manage/app_ui_win_manage.c
-    src/app_ui_win_manage/app_ui_win_manage.h
-    # 窗口登记 / 按 id·名查找
-    src/app_ui_win_registry/app_ui_win_registry.c
-    src/app_ui_win_registry/app_ui_win_registry.h
-    # 逻辑按键白名单 feed → 栈顶
-    src/app_keys/app_keys.c
-    src/app_keys/app_keys.h
-    src/app_keys/app_key_codes.h
-    # 同步投递环检测
-    src/app_logical_deliver_stack/app_logical_deliver_stack.c
-    src/app_logical_deliver_stack/app_logical_deliver_stack.h
-    # 跨线程回调入队，主线程 drain
-    src/ui_lv_async_post/ui_lv_async_post.c
-    src/ui_lv_async_post/ui_lv_async_post.h
-    # 定长队列（事件 FIFO 等）
-    deps/jx_queue/jx_queue.c
-    deps/jx_queue/jx_queue.h
-    # 定长栈（窗口层栈等）
-    deps/jx_stack/jx_stack.c
-    deps/jx_stack/jx_stack.h
+file(GLOB_RECURSE LVGL_UI_FW_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/deps/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/deps/*.h"
 )
 
-if(LVGL_UI_FW_USE_EXAMPLE_PORT)
-    list(APPEND LVGL_UI_FW_SOURCES
-        src/app_ui_win_registry/app_ui_win_registry_list.c
-        src/app_ui_win_registry/app_ui_win_registry_list.h
+# 关闭示例 port 时去掉登记表实现与头文件
+if(NOT LVGL_UI_FW_USE_EXAMPLE_PORT)
+    list(FILTER LVGL_UI_FW_SOURCES EXCLUDE REGEX
+        ".*/app_ui_win_registry_list\\.[ch]$"
     )
 endif()
 
