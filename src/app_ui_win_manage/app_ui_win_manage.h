@@ -138,6 +138,29 @@ bool app_ui_manage_event_init(void);
 void app_ui_manage_event_deinit(void);
 
 /**
+ * @brief 窗口管理丢弃计数（队列满拒收 / 环检测丢弃等，便于排障）
+ *
+ * 队列满策略仍为拒收新项；本结构只做累计观测，溢出自然回绕。
+ */
+typedef struct app_ui_manage_drop_stats {
+	uint32_t event_queue_full;	/**< 事件 FIFO 满，拒收入队 */
+	uint32_t event_ring_dedup;	/**< logical_deliver 判定环，丢弃入队 */
+	uint32_t nav_queue_full;	/**< 导航队列满，拒收 show/close */
+} app_ui_manage_drop_stats_t;
+
+/**
+ * @brief 读取丢弃计数快照
+ *
+ * @param out 输出；为 NULL 时无操作
+ */
+void app_ui_manage_get_drop_stats(app_ui_manage_drop_stats_t * out);
+
+/**
+ * @brief 将丢弃计数清零
+ */
+void app_ui_manage_reset_drop_stats(void);
+
+/**
  * @brief 在 LVGL/UI 线程处理已入队事件
  *
  * @param max_count 0 表示处理全部；否则本轮最多处理条数

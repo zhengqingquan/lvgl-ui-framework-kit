@@ -281,6 +281,8 @@ static size_t s_nav_head;
 static size_t s_nav_count;
 static bool s_nav_processing;
 
+static app_ui_manage_drop_stats_t s_drop_stats;
+
 static bool win_manage_nav_enqueue(const app_ui_nav_req_t * req)
 {
     size_t tail;
@@ -292,6 +294,7 @@ static bool win_manage_nav_enqueue(const app_ui_nav_req_t * req)
 
     if (s_nav_count >= APP_UI_NAV_QUEUE_CAP)
     {
+        s_drop_stats.nav_queue_full++;
         LV_LOG_WARN("win manage nav: queue full, drop op=%u win_id=%u",
                     (unsigned)req->op, (unsigned)req->win_id);
         return false;
@@ -973,6 +976,7 @@ static bool win_manage_evt_enqueue_msg(const win_manage_evt_msg_t * msg_in)
 
         if (app_logical_deliver_stack_should_drop_enqueue(route_revisits_chain, target, &msg_in->ev))
         {
+            s_drop_stats.event_ring_dedup++;
             LV_LOG_WARN("win manage event: enqueue drop dedup route=%s kind=%u code=0x%x target_win_id=%u",
                         win_manage_evt_kind_name(msg_in->kind), (unsigned)msg_in->ev.evt_kind,
                         (unsigned)msg_in->ev.evt_code, (unsigned)target);
@@ -994,6 +998,7 @@ static bool win_manage_evt_enqueue_msg(const win_manage_evt_msg_t * msg_in)
 
     if (jx_queue_is_full(s_evt_queue))
     {
+        s_drop_stats.event_queue_full++;
         win_manage_evt_unlock();
         LV_LOG_WARN("win manage event: queue full, drop route=%s code=0x%x",
                     win_manage_evt_kind_name(msg.kind), (unsigned)msg.ev.evt_code);
@@ -1029,8 +1034,26 @@ bool app_ui_manage_event_init(void)
         return false;
     }
 
+    app_ui_manage_reset_drop_stats();
     LV_LOG_USER("win manage event queue init cap=%u", (unsigned)APP_UI_EVENT_QUEUE_CAP);
     return true;
+}
+
+void app_ui_manage_get_drop_stats(app_ui_manage_drop_stats_t * out)
+{
+    if (out == NULL)
+    {
+        return;
+    }
+
+    *out = s_drop_stats;
+}
+
+void app_ui_manage_reset_drop_stats(void)
+{
+    s_drop_stats.event_queue_full = 0U;
+    s_drop_stats.event_ring_dedup = 0U;
+    s_drop_stats.nav_queue_full = 0U;
 }
 
 void app_ui_manage_event_deinit(void)

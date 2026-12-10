@@ -7,6 +7,8 @@
 #ifndef APP_UI_THREAD_POST_H
 #define APP_UI_THREAD_POST_H
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,6 +19,25 @@ extern "C" {
  * @param user_data 投递时附带的参数
  */
 typedef void (*app_ui_thread_cb_t)(void *user_data);
+
+/**
+ * @brief 跨线程回调队列丢弃计数（满时拒收，便于排障）
+ */
+typedef struct app_ui_thread_post_drop_stats {
+	uint32_t queue_full;	/**< 队列满，post 返回 -EBUSY */
+} app_ui_thread_post_drop_stats_t;
+
+/**
+ * @brief 读取丢弃计数快照
+ *
+ * @param out 输出；为 NULL 时无操作
+ */
+void app_ui_thread_post_get_drop_stats(app_ui_thread_post_drop_stats_t *out);
+
+/**
+ * @brief 将丢弃计数清零
+ */
+void app_ui_thread_post_reset_drop_stats(void);
 
 /**
  * @brief 将回调入队，由主循环 app_ui_thread_process 执行

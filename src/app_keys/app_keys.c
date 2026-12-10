@@ -7,7 +7,6 @@
 #include "app_keys/app_keys.h"
 
 #include <stdbool.h>
-#include <stdio.h>
 
 #include "lvgl/lvgl.h"
 
@@ -109,8 +108,8 @@ void app_keys_feed(uint32_t lv_key)
 
 	k = app_keys_filter_lv_key(lv_key);
 	if (k == 0) {
-		fprintf(stderr, "[app_keys] feed drop unmapped lv_key=0x%x\n",
-			(unsigned)lv_key);
+		LV_LOG_WARN("app_keys: feed drop unmapped lv_key=0x%x",
+			    (unsigned)lv_key);
 		return;
 	}
 
@@ -121,8 +120,8 @@ void app_keys_feed(uint32_t lv_key)
 	ev.src = NULL;
 
 	if (!app_ui_manage_event_post_top(&ev)) {
-		fprintf(stderr, "[app_keys] feed post_top failed key=%s\n",
-			app_keys_key_name(k));
+		LV_LOG_WARN("app_keys: feed post_top failed key=%s",
+			    app_keys_key_name(k));
 		return;
 	}
 }
@@ -133,7 +132,7 @@ void app_keys_init(void)
 		return;
 
 	s_keys_inited = true;
-	fprintf(stderr, "[app_keys] init ok\n");
+	LV_LOG_USER("app_keys: init ok");
 }
 
 void app_keys_route_refocus(void)

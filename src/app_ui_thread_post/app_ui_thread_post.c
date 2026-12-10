@@ -8,9 +8,12 @@
 
 #include <errno.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdlib.h>
 
 #include <pthread.h>
+
+#include "lvgl/lvgl.h"
 
 #define APP_UI_THREAD_POST_QUEUE_CAP 64U
 
@@ -23,6 +26,7 @@ static pthread_mutex_t s_mu = PTHREAD_MUTEX_INITIALIZER;
 static app_ui_thread_post_item_t s_q[APP_UI_THREAD_POST_QUEUE_CAP];
 static unsigned s_head;
 static unsigned s_count;
+static app_ui_thread_post_drop_stats_t s_drop_stats;
 
 static int app_ui_thread_post_queue_has_locked(app_ui_thread_cb_t cb, void *user_data)
 {
@@ -40,9 +44,12 @@ static int app_ui_thread_post_queue_has_locked(app_ui_thread_cb_t cb, void *user
 int app_ui_thread_post(app_ui_thread_cb_t cb, void *user_data)
 {
 	unsigned tail;
+	uint32_t drop_n;
 
-	if (cb == NULL)
+	if (cb == NULL) {
+		LV_LOG_WARN("thread_post: cb is NULL");
 		return -EINVAL;
+	}
 
 	pthread_mutex_lock(&s_mu);
 	if (app_ui_thread_post_queue_has_locked(cb, user_data)) {
@@ -50,7 +57,11 @@ int app_ui_thread_post(app_ui_thread_cb_t cb, void *user_data)
 		return 0;
 	}
 	if (s_count >= APP_UI_THREAD_POST_QUEUE_CAP) {
+		s_drop_stats.queue_full++;
+		drop_n = s_drop_stats.queue_full;
 		pthread_mutex_unlock(&s_mu);
+		LV_LOG_WARN("thread_post: queue full, drop cap=%u drops=%u",
+			    (unsigned)APP_UI_THREAD_POST_QUEUE_CAP, (unsigned)drop_n);
 		return -EBUSY;
 	}
 	tail = (s_head + s_count) % APP_UI_THREAD_POST_QUEUE_CAP;
@@ -69,6 +80,23 @@ int app_ui_thread_post_heap(app_ui_thread_cb_t cb, void *user_data)
 	if (ret != 0 && user_data != NULL)
 		free(user_data);
 	return ret;
+}
+
+void app_ui_thread_post_get_drop_stats(app_ui_thread_post_drop_stats_t *out)
+{
+	if (out == NULL)
+		return;
+
+	pthread_mutex_lock(&s_mu);
+	*out = s_drop_stats;
+	pthread_mutex_unlock(&s_mu);
+}
+
+void app_ui_thread_post_reset_drop_stats(void)
+{
+	pthread_mutex_lock(&s_mu);
+	s_drop_stats.queue_full = 0U;
+	pthread_mutex_unlock(&s_mu);
 }
 
 unsigned app_ui_thread_process(void)
