@@ -61,6 +61,38 @@ void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id);
 size_t app_ui_manage_get_win_num(void);
 
 /**
+ * @brief 当前栈顶窗口 ID
+ *
+ * @return 栈顶 win_id；栈空或无法反查为 APP_UI_WIN_ID_COUNT
+ */
+app_ui_win_id_t app_ui_manage_get_top_win_id(void);
+
+/**
+ * @brief 按栈位查询窗口 ID（0 为栈底 / 根层）
+ *
+ * @param index_from_bottom 自栈底起的下标，须小于 get_win_num()
+ *
+ * @return 对应 win_id；越界或无法反查为 APP_UI_WIN_ID_COUNT
+ */
+app_ui_win_id_t app_ui_manage_get_win_id_at(size_t index_from_bottom);
+
+/**
+ * @brief 当前栈顶窗口逻辑名
+ *
+ * @return win_name；栈空或未设名为 NULL
+ */
+const char * app_ui_manage_get_top_win_name(void);
+
+/**
+ * @brief 按栈位查询窗口逻辑名（0 为栈底 / 根层）
+ *
+ * @param index_from_bottom 自栈底起的下标
+ *
+ * @return win_name；越界或未设名为 NULL
+ */
+const char * app_ui_manage_get_win_name_at(size_t index_from_bottom);
+
+/**
  * @brief 指定 ID 是否为当前顶层
  *
  * @param win_id 窗口 ID

@@ -26,19 +26,23 @@
 #include "jx_stack.h"
 
 /**
- * @brief 从 ops 取安全日志用窗口名
- *
- * @param ops 窗口 ops，可为 NULL
- *
- * @return 窗口名或 "?"
+ * @brief 日志用窗口名（未设时为 "?"）
  */
 static const char * win_manage_ops_name(const app_ui_win_registry_ops_t * ops)
 {
-    if (ops == NULL || ops->win_name == NULL)
-    {
-        return "?";
-    }
-    return ops->win_name;
+    const char * name = app_ui_win_registry_ops_get_name(ops);
+
+    return name != NULL ? name : "?";
+}
+
+/**
+ * @brief 日志用：按 id 取名（未设时为 "?"）
+ */
+static const char * win_manage_id_name(app_ui_win_id_t win_id)
+{
+    const char * name = app_ui_win_registry_get_name(win_id);
+
+    return name != NULL ? name : "?";
 }
 
 // 窗口层级栈的最大容量，最多支持 16 层窗口嵌套
@@ -270,7 +274,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
     if (app_ui_manage_win_is_top(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already top",
-                    (unsigned)win_id, win_manage_ops_name(ops));
+                    (unsigned)win_id, win_manage_id_name(win_id));
         return true;
     }
 
@@ -278,7 +282,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
     if (!layer_stack_ensure())
     {
         LV_LOG_WARN("win manage show: layer stack init failed, win_id=%u name=%s",
-                    (unsigned)win_id, win_manage_ops_name(ops));
+                    (unsigned)win_id, win_manage_id_name(win_id));
         return false;
     }
 
@@ -286,7 +290,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
     if (app_ui_manage_win_is_open(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already open, raising",
-                    (unsigned)win_id, win_manage_ops_name(ops));
+                    (unsigned)win_id, win_manage_id_name(win_id));
         return win_manage_raise_existing_to_top(ops);
     }
 
@@ -294,7 +298,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
     if (stack_is_full(s_ui_layer_stack))
     {
         LV_LOG_WARN("win manage show: stack full, win_id=%u name=%s depth=%u",
-                    (unsigned)win_id, win_manage_ops_name(ops),
+                    (unsigned)win_id, win_manage_id_name(win_id),
                     (unsigned)stack_depth(s_ui_layer_stack));
         return false;
     }
@@ -323,35 +327,36 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         if (!stack_push(s_ui_layer_stack, &push_ops))
         {
             LV_LOG_WARN("win manage show: stack_push failed, win_id=%u name=%s",
-                        (unsigned)win_id, win_manage_ops_name(ops));
+                        (unsigned)win_id, win_manage_id_name(win_id));
             return false;
         }
     }
 
     LV_LOG_USER("win manage show: win_id=%u name=%s depth=%u user_data=%p",
-                (unsigned)win_id, win_manage_ops_name(ops),
+                (unsigned)win_id, win_manage_id_name(win_id),
                 (unsigned)stack_depth(s_ui_layer_stack), user_data);
 
     // 创建窗口（如果提供了on_create回调）
     if (ops->on_create != NULL)
     {
         LV_LOG_USER("win manage show: on_create name=%s user_data=%p",
-                    win_manage_ops_name(ops), user_data);
+                    win_manage_id_name(win_id), user_data);
         ops->on_create(user_data);
     }
 
     // 激活窗口
     if (ops->on_activate != NULL)
     {
-        LV_LOG_USER("win manage show: on_activate name=%s", win_manage_ops_name(ops));
+        LV_LOG_USER("win manage show: on_activate name=%s", win_manage_id_name(win_id));
         ops->on_activate();
     }
 
     {
-        const app_ui_win_registry_ops_t * top = get_top_win_ops();
+        const char * top_name = app_ui_manage_get_top_win_name();
 
         LV_LOG_USER("win manage show: done depth=%u top=%s",
-                    (unsigned)stack_depth(s_ui_layer_stack), win_manage_ops_name(top));
+                    (unsigned)stack_depth(s_ui_layer_stack),
+                    top_name != NULL ? top_name : "?");
     }
 
     return true;
@@ -441,7 +446,7 @@ void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id)
     }
 
     LV_LOG_USER("win manage close until: win_id=%u name=%s depth=%u",
-                (unsigned)win_id, win_manage_ops_name(ops),
+                (unsigned)win_id, win_manage_id_name(win_id),
                 (unsigned)app_ui_manage_get_win_num());
 
     while (app_ui_manage_get_win_num() > 1U && get_top_win_ops() != ops)
@@ -450,13 +455,57 @@ void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id)
     }
 
     LV_LOG_USER("win manage close until: done win_id=%u name=%s depth=%u",
-                (unsigned)win_id, win_manage_ops_name(ops),
+                (unsigned)win_id, win_manage_id_name(win_id),
                 (unsigned)app_ui_manage_get_win_num());
 }
 
 size_t app_ui_manage_get_win_num(void)
 {
     return stack_depth(s_ui_layer_stack);
+}
+
+app_ui_win_id_t app_ui_manage_get_top_win_id(void)
+{
+    return win_manage_ops_to_win_id(get_top_win_ops());
+}
+
+app_ui_win_id_t app_ui_manage_get_win_id_at(size_t index_from_bottom)
+{
+    void * raw;
+
+    if (s_ui_layer_stack == NULL)
+    {
+        return APP_UI_WIN_ID_COUNT;
+    }
+
+    if (!stack_lookup(s_ui_layer_stack, index_from_bottom, &raw))
+    {
+        return APP_UI_WIN_ID_COUNT;
+    }
+
+    return win_manage_ops_to_win_id((const app_ui_win_registry_ops_t *)raw);
+}
+
+const char * app_ui_manage_get_top_win_name(void)
+{
+    return app_ui_win_registry_ops_get_name(get_top_win_ops());
+}
+
+const char * app_ui_manage_get_win_name_at(size_t index_from_bottom)
+{
+    void * raw;
+
+    if (s_ui_layer_stack == NULL)
+    {
+        return NULL;
+    }
+
+    if (!stack_lookup(s_ui_layer_stack, index_from_bottom, &raw))
+    {
+        return NULL;
+    }
+
+    return app_ui_win_registry_ops_get_name((const app_ui_win_registry_ops_t *)raw);
 }
 
 bool app_ui_manage_win_is_top(app_ui_win_id_t win_id)
@@ -488,7 +537,7 @@ void app_ui_manage_create_roots_win(void)
         if (o != NULL && o->win_create_at_boot && stack_depth(s_ui_layer_stack) == 0U)
         {
             LV_LOG_USER("win manage create roots: win_id=%u name=%s",
-                        (unsigned)win_id, win_manage_ops_name(o));
+                        (unsigned)win_id, win_manage_id_name(win_id));
             (void)app_ui_manage_show_win(win_id, o->win_boot_user_data);
             break;
         }

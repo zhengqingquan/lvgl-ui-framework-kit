@@ -39,19 +39,23 @@ bool app_ui_win_register(app_ui_win_id_t win_id, const app_ui_win_registry_ops_t
 	}
 
 	if (s_ops_by_id[win_id] != NULL) {
+		const char * existing = app_ui_win_registry_ops_get_name(s_ops_by_id[win_id]);
+
 		LV_LOG_WARN("win register failed: win_id=%u already registered (name=%s)",
-			    (unsigned)win_id,
-			    s_ops_by_id[win_id]->win_name != NULL ? s_ops_by_id[win_id]->win_name
-								 : "(null)");
+			    (unsigned)win_id, existing != NULL ? existing : "(null)");
 		return false;
 	}
 
 	s_ops_by_id[win_id] = ops;
 
-	LV_LOG_USER("win registered: win_id=%u name=%s boot_create=%d",
-		    (unsigned)win_id,
-		    ops->win_name != NULL ? ops->win_name : "(null)",
-		    ops->win_create_at_boot ? 1 : 0);
+	{
+		const char * name = app_ui_win_registry_ops_get_name(ops);
+
+		LV_LOG_USER("win registered: win_id=%u name=%s boot_create=%d",
+			    (unsigned)win_id,
+			    name != NULL ? name : "(null)",
+			    ops->win_create_at_boot ? 1 : 0);
+	}
 	return true;
 }
 
@@ -65,6 +69,21 @@ const app_ui_win_registry_ops_t * app_ui_win_registry_find_ops_by_id(app_ui_win_
 	return s_ops_by_id[win_id];
 }
 
+const char * app_ui_win_registry_ops_get_name(const app_ui_win_registry_ops_t * ops)
+{
+	if (ops == NULL)
+		return NULL;
+	return ops->win_name;
+}
+
+const char * app_ui_win_registry_get_name(app_ui_win_id_t win_id)
+{
+	if ((unsigned)win_id >= (unsigned)APP_UI_WIN_ID_COUNT)
+		return NULL;
+
+	return app_ui_win_registry_ops_get_name(s_ops_by_id[win_id]);
+}
+
 const app_ui_win_registry_ops_t * app_ui_win_registry_find_ops_by_name(const char * name)
 {
 	if (name == NULL) {
@@ -73,11 +92,11 @@ const app_ui_win_registry_ops_t * app_ui_win_registry_find_ops_by_name(const cha
 	}
 
 	for (unsigned i = 0; i < (unsigned)APP_UI_WIN_ID_COUNT; ++i) {
-		const app_ui_win_registry_ops_t * o = s_ops_by_id[i];
+		const char * n = app_ui_win_registry_ops_get_name(s_ops_by_id[i]);
 
-		if (o != NULL && o->win_name != NULL && strcmp(o->win_name, name) == 0) {
+		if (n != NULL && strcmp(n, name) == 0) {
 			LV_LOG_USER("find ops by name ok: name=%s win_id=%u", name, i);
-			return o;
+			return s_ops_by_id[i];
 		}
 	}
 

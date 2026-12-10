@@ -65,6 +65,24 @@ const app_ui_win_registry_ops_t * app_ui_win_registry_find_ops_by_id(app_ui_win_
  */
 const app_ui_win_registry_ops_t * app_ui_win_registry_find_ops_by_name(const char * name);
 
+/**
+ * @brief 取已登记窗口的逻辑名
+ *
+ * @param win_id 层 ID
+ *
+ * @return ops->win_name；未登记或未设名为 NULL
+ */
+const char * app_ui_win_registry_get_name(app_ui_win_id_t win_id);
+
+/**
+ * @brief 从 ops 取逻辑名（不查表）
+ *
+ * @param ops 可为 NULL
+ *
+ * @return ops->win_name；ops 或名为 NULL 时返回 NULL
+ */
+const char * app_ui_win_registry_ops_get_name(const app_ui_win_registry_ops_t * ops);
+
 #ifdef __cplusplus
 }
 #endif

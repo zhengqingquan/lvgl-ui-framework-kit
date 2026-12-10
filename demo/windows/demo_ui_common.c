@@ -21,8 +21,13 @@ static void demo_ui_refresh_stack_lbl(void)
 	if (s_stack_lbl == NULL)
 		return;
 
-	snprintf(buf, sizeof(buf), "Stack depth: %u",
-		 (unsigned)app_ui_manage_get_win_num());
+	{
+		const char * top_name = app_ui_manage_get_top_win_name();
+
+		snprintf(buf, sizeof(buf), "Stack: %u top=%s",
+			 (unsigned)app_ui_manage_get_win_num(),
+			 top_name != NULL ? top_name : "?");
+	}
 	lv_label_set_text(s_stack_lbl, buf);
 }
 
