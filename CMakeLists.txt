@@ -18,13 +18,14 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
 # -----------------------------------------------------------------------------
-# 可选：是否编进「示例窗口登记表」
+# 可选：是否带上示例「窗口 ID 头」app_ui_win_registry_list.h（仅 HOME）
 #
-# ON（默认）：编入 app_ui_win_registry_list.c/.h（仅 HOME 占位）
-# OFF：宿主自行提供同名 .c，并可用自有头文件覆盖窗口 ID / 事件码
+# ON（默认）：安装/IDE 源列表含示例枚举头
+# OFF：从本库源列表排除该头；宿主须提供同名头（include 抢先）并自行
+#      调用 app_ui_win_register(id, ops)
 # -----------------------------------------------------------------------------
 option(LVGL_UI_FW_USE_EXAMPLE_PORT
-    "Build example window registry list (app_ui_win_registry_list)" ON)
+    "Include example window ID header (app_ui_win_registry_list.h)" ON)
 
 # -----------------------------------------------------------------------------
 # 库源文件：自动收集 src/、deps/ 下全部 .c/.h（.h 仅 IDE 浏览）
@@ -37,10 +38,10 @@ file(GLOB_RECURSE LVGL_UI_FW_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/deps/*.h"
 )
 
-# 关闭示例 port 时去掉登记表实现与头文件
+# 关闭示例 port 时去掉示例窗口 ID 头（宿主自备）
 if(NOT LVGL_UI_FW_USE_EXAMPLE_PORT)
     list(FILTER LVGL_UI_FW_SOURCES EXCLUDE REGEX
-        ".*/app_ui_win_registry_list\\.[ch]$"
+        ".*/app_ui_win_registry_list\\.h$"
     )
 endif()
 

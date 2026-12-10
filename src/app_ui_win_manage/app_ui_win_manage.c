@@ -108,9 +108,9 @@ static app_ui_win_id_t win_manage_ops_to_win_id(const app_ui_win_registry_ops_t 
 
     for (i = 0; i < (unsigned)APP_UI_WIN_ID_COUNT; ++i)
     {
-        if (g_app_ui_win_registry_list[i].ops == ops)
+        if (app_ui_win_registry_find_ops_by_id((app_ui_win_id_t)i) == ops)
         {
-            return g_app_ui_win_registry_list[i].id;
+            return (app_ui_win_id_t)i;
         }
     }
 
@@ -482,13 +482,14 @@ void app_ui_manage_create_roots_win(void)
 {
     for (unsigned i = 0; i < (unsigned)APP_UI_WIN_ID_COUNT; ++i)
     {
-        const app_ui_win_registry_ops_t * o = g_app_ui_win_registry_list[i].ops;
+        app_ui_win_id_t win_id = (app_ui_win_id_t)i;
+        const app_ui_win_registry_ops_t * o = app_ui_win_registry_find_ops_by_id(win_id);
 
         if (o != NULL && o->win_create_at_boot && stack_depth(s_ui_layer_stack) == 0U)
         {
             LV_LOG_USER("win manage create roots: win_id=%u name=%s",
-                        (unsigned)g_app_ui_win_registry_list[i].id, win_manage_ops_name(o));
-            (void)app_ui_manage_show_win(g_app_ui_win_registry_list[i].id, o->win_boot_user_data);
+                        (unsigned)win_id, win_manage_ops_name(o));
+            (void)app_ui_manage_show_win(win_id, o->win_boot_user_data);
             break;
         }
     }

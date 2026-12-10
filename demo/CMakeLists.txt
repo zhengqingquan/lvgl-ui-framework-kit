@@ -35,7 +35,7 @@ else()
     target_link_libraries(lv_drivers PUBLIC ${SDL2_LIBRARIES})
 endif()
 
-# --- framework kit（宿主自带窗口表） ---
+# --- framework kit（宿主自备窗口 ID 头 + 显式 register） ---
 set(LVGL_UI_FW_USE_EXAMPLE_PORT OFF CACHE BOOL "" FORCE)
 add_subdirectory(${KIT_ROOT} ${CMAKE_BINARY_DIR}/kit)
 
@@ -52,7 +52,7 @@ add_executable(lvgl_ui_fw_demo
     demo_main.c
     demo_hal.c
     demo_worker.c
-    port/app_ui_win_registry_list.c
+    windows/demo_wins.c
     windows/demo_ui_common.c
     windows/win_home.c
     windows/win_settings.c

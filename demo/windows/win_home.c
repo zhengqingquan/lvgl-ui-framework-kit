@@ -175,5 +175,5 @@ static const app_ui_win_registry_ops_t s_ops = {
 
 void demo_win_home_register(void)
 {
-	app_ui_win_register(&s_ops);
+	(void)app_ui_win_register(APP_UI_WIN_ID_HOME, &s_ops);
 }

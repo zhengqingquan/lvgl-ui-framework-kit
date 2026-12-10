@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_registry.h
  *
- * @brief 窗口登记表：层回调与全局表查找
+ * @brief 窗口登记：ops 回调与按 id/name 查找
  */
 
 #ifndef APP_APP_UI_WIN_REGISTRY_H
@@ -33,38 +33,17 @@ typedef struct app_ui_win_registry_ops {
 } app_ui_win_registry_ops_t;
 
 /**
- * @brief 各界面登记入口；在 app_ui_win_register_all 期间调用 app_ui_win_register
- */
-typedef void (*app_ui_win_register_callback)(void);
-
-/**
- * @brief 登记表一行：层 ID、登记回调、登记完成后的 ops
- */
-typedef struct app_ui_win_registry {
-	app_ui_win_id_t id;				/**< 与 registry_list 表项一致的层 ID */
-	app_ui_win_register_callback register_callback;	/**< 非 NULL 时参与 register_all */
-	const app_ui_win_registry_ops_t * ops;		/**< register 写入；未登记为 NULL */
-} app_ui_win_registry_t;
-
-/**
- * @brief 内置登记表，长度 APP_UI_WIN_ID_COUNT；ops 可在运行时写入
- */
-extern app_ui_win_registry_t g_app_ui_win_registry_list[APP_UI_WIN_ID_COUNT];
-
-/**
- * @brief 将 ops 写入当前 register_all 正在处理的那一行
+ * @brief 按 win_id 登记 ops（宿主在 init 中显式调用）
  *
- * @param ops 非 NULL，否则忽略；各回调均可为 NULL
+ * @param win_id 层 ID（须 < APP_UI_WIN_ID_COUNT）
+ * @param ops 非 NULL；各回调均可为 NULL
+ *
+ * @return 成功 true；id 非法、ops 为 NULL、或该 id 已登记则 false（不覆盖）
  */
-void app_ui_win_register(const app_ui_win_registry_ops_t * ops);
+bool app_ui_win_register(app_ui_win_id_t win_id, const app_ui_win_registry_ops_t * ops);
 
 /**
- * @brief 按表顺序登记：先清空各行 ops，再调用非 NULL 的 register_callback
- */
-void app_ui_win_register_all(void);
-
-/**
- * @brief 重置登记表，清空所有 ops
+ * @brief 重置登记表，清空所有 ops（之后可再次 register 同一 id）
  */
 void app_ui_win_registry_reset(void);
 

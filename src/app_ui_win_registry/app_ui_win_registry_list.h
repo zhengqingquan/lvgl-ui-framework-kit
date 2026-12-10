@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-/** 界面层 ID（框架示例：仅 Home；接入产品时扩展枚举并同步 registry_list.c） */
+/** 界面层 ID（框架示例：仅 Home；接入产品时用自有头覆盖并扩展枚举） */
 enum app_ui_win_id {
 	APP_UI_WIN_ID_HOME = 0,
 	APP_UI_WIN_ID_COUNT,

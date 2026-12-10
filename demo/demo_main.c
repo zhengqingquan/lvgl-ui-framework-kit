@@ -13,11 +13,11 @@
 
 #include "app_keys/app_keys.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
-#include "app_ui_win_registry/app_ui_win_registry.h"
 #include "ui_lv_async_post/ui_lv_async_post.h"
 
 #include "demo_hal.h"
 #include "demo_worker.h"
+#include "demo_wins.h"
 
 int main(int argc, char **argv)
 {
@@ -32,7 +32,7 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	app_keys_init();
-	app_ui_win_register_all();
+	demo_wins_register_all();
 	app_ui_manage_create_roots_win();
 
 	demo_worker_start();
