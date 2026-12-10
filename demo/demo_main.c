@@ -1,0 +1,51 @@
+/**
+ * @file demo_main.c
+ * @brief lvgl-ui-framework-kit 能力演示宿主
+ */
+
+#define _DEFAULT_SOURCE
+#include <stdio.h>
+#include <unistd.h>
+
+#include <SDL2/SDL.h>
+
+#include "lvgl/lvgl.h"
+
+#include "lvgl_ui_fw/app_keys.h"
+#include "lvgl_ui_fw/app_ui_win_manage.h"
+#include "lvgl_ui_fw/app_ui_win_registry.h"
+#include "lvgl_ui_fw/ui_lv_async_post.h"
+
+#include "demo_hal.h"
+#include "demo_worker.h"
+
+int main(int argc, char **argv)
+{
+	(void)argc;
+	(void)argv;
+
+	lv_init();
+	demo_hal_init();
+
+	if (!app_ui_manage_event_init()) {
+		fprintf(stderr, "[demo] event_init failed\n");
+		return 1;
+	}
+	app_keys_init();
+	app_ui_win_register_all();
+	app_ui_manage_create_roots_win();
+
+	demo_worker_start();
+	fprintf(stderr, "[demo] running — close window or Ctrl+C to quit\n");
+
+	for (;;) {
+		(void)ui_lv_async_drain();
+		(void)app_ui_manage_event_process(0);
+		lv_timer_handler();
+		usleep(5 * 1000);
+	}
+
+	demo_worker_stop();
+	app_ui_manage_event_deinit();
+	return 0;
+}

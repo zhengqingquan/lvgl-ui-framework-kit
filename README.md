@@ -39,6 +39,25 @@ target_link_libraries(your_app PRIVATE lvgl_ui_framework_kit lvgl)
 
 也可设置 `LVGL_DIR` 指向 LVGL 源码根目录后再配置本库。
 
+宿主若自行提供窗口登记表，配置时关闭示例 port：
+
+```cmake
+set(LVGL_UI_FW_USE_EXAMPLE_PORT OFF)
+```
+
+## PC Demo
+
+`demo/` 基于本地 `lvgl_simulator_v8.3` 展示层栈、事件投递、按键路由与跨线程 `ui_lv_async_post`：
+
+```powershell
+cd demo
+cmake -B build -G "MinGW Makefiles" -DCMAKE_PREFIX_PATH="D:/app/mingw64"
+cmake --build build --parallel
+.\bin\lvgl_ui_fw_demo.exe
+```
+
+需 64 位 `SDL2.dll` 与可执行文件同目录（可用 MinGW 自带的 `x86_64-w64-mingw32/bin/SDL2.dll`）。
+
 ## 许可证
 
 MIT。详见 [LICENSE](./LICENSE)。

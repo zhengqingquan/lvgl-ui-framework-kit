@@ -1,3 +1,6 @@
+# Local LVGL PC simulator (host only; not part of this framework)
+lvgl_simulator_v8.3/
+
 # Build
 build/
 cmake-build-*/
