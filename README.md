@@ -56,7 +56,7 @@ set(LVGL_UI_FW_USE_EXAMPLE_PORT OFF)
 
 ## PC Demo
 
-`demo/` 基于本地 `lvgl_simulator_v8.3` 展示层栈、事件投递、按键路由与跨线程 `ui_lv_async_post`：
+`demo/` 是**独立程序**（`lvgl_ui_fw_demo.exe`），与原版 `lvgl_simulator_v8.3` 里的 `main.exe` 无关；只借用其 LVGL + SDL 驱动作 PC 宿主，展示层栈、事件投递、按键路由与跨线程 `ui_lv_async_post`。窗口标题为 `lvgl_ui_fw_demo`。
 
 ```powershell
 cd demo

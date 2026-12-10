@@ -8,6 +8,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <SDL2/SDL.h>
+
 #include "lvgl/lvgl.h"
 #include "lv_drivers/sdl/sdl.h"
 
@@ -50,6 +52,14 @@ void demo_hal_init(void)
 	lv_group_t *g;
 
 	sdl_init();
+
+	/* 与原版 lvgl_simulator 窗口区分：本进程是独立 demo，不改模拟器源码 */
+	{
+		SDL_Window *win = SDL_GetWindowFromID(1);
+
+		if (win != NULL)
+			SDL_SetWindowTitle(win, "lvgl_ui_fw_demo");
+	}
 
 	lv_disp_draw_buf_init(&disp_buf, buf1, NULL, SDL_HOR_RES * 40);
 

@@ -1,6 +1,13 @@
 # Local LVGL PC simulator (host only; not part of this framework)
 lvgl_simulator_v8.3/
 
+# Cursor IDE local rules / context
+.cursor/
+
+# Demo runtime output (separate program from stock simulator)
+demo/bin/
+demo/build/
+
 # Build
 build/
 cmake-build-*/
@@ -13,6 +20,7 @@ compile_commands.json
 CTestTestfile.cmake
 Testing/
 _deps/
+*.log
 
 # Objects / libs
 *.o
