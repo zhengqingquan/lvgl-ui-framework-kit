@@ -1,23 +1,23 @@
 /**
  * @file app_ui_win_registry.c
  *
- * @brief ´°¿ÚµÇ¼Ç±íÊµÏÖ
+ * @brief çª—å£ç™»è®°è¡¨å®ç°
  */
 
-// Ô´ÎÄ¼ş¶ÔÓ¦µÄÍ·ÎÄ¼ş
-#include "lvgl_ui_fw/app_ui_win_registry.h"
+// æºæ–‡ä»¶å¯¹åº”çš„å¤´æ–‡ä»¶
+#include "app_ui_win_registry/app_ui_win_registry.h"
 
-// ±ê×¼¿â
+// æ ‡å‡†åº“
 #include <stddef.h>
 #include <string.h>
 
-// µÚÈı·½¿âÍ·ÎÄ¼ş
+// ç¬¬ä¸‰æ–¹åº“å¤´æ–‡ä»¶
 #include "lvgl/lvgl.h"
 
 /**
- * @brief µ±Ç° register_all ÕıÔÚ´¦ÀíµÄ±íÏîË÷Òı
+ * @brief å½“å‰ register_all æ­£åœ¨å¤„ç†çš„è¡¨é¡¹ç´¢å¼•
  *
- * (size_t)-1 ±íÊ¾ÎŞ
+ * (size_t)-1 è¡¨ç¤ºæ— 
  */
 static size_t s_registering_entry_ix = (size_t)-1;
 

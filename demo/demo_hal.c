@@ -11,7 +11,7 @@
 #include "lvgl/lvgl.h"
 #include "lv_drivers/sdl/sdl.h"
 
-#include "lvgl_ui_fw/app_keys.h"
+#include "app_keys/app_keys.h"
 
 static uint32_t s_last_key;
 static bool s_last_pressed;

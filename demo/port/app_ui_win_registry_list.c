@@ -3,7 +3,7 @@
  * @brief Demo 窗口登记表
  */
 
-#include "lvgl_ui_fw/app_ui_win_registry.h"
+#include "app_ui_win_registry/app_ui_win_registry.h"
 
 #include "demo_wins.h"
 

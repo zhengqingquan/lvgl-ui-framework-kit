@@ -1,10 +1,10 @@
 /**
  * @file ui_lv_async_post.c
  *
- * @brief ¿çÏß³Ì UI »Øµ÷¶ÓÁĞ£ºworker Ö»Èë¶Ó£¬Ö÷Ñ­»· drain ÔÙÅö LVGL
+ * @brief è·¨çº¿ç¨‹ UI å›è°ƒé˜Ÿåˆ—ï¼šworker åªå…¥é˜Ÿï¼Œä¸»å¾ªç¯ drain å†ç¢° LVGL
  */
 
-#include "lvgl_ui_fw/ui_lv_async_post.h"
+#include "ui_lv_async_post/ui_lv_async_post.h"
 
 #include <errno.h>
 #include <stddef.h>

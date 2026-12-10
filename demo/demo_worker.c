@@ -12,10 +12,10 @@
 
 #include <pthread.h>
 
-#include "lvgl_ui_fw/app_event.h"
-#include "lvgl_ui_fw/app_ui_evt_defs.h"
-#include "lvgl_ui_fw/app_ui_win_manage.h"
-#include "lvgl_ui_fw/ui_lv_async_post.h"
+#include "app_event/app_event.h"
+#include "app_event/app_ui_evt_defs.h"
+#include "app_ui_win_manage/app_ui_win_manage.h"
+#include "ui_lv_async_post/ui_lv_async_post.h"
 
 static pthread_t s_thread;
 static volatile bool s_run;

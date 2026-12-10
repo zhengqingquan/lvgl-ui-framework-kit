@@ -8,7 +8,7 @@
 
 #include <stdio.h>
 
-#include "lvgl_ui_fw/app_ui_win_manage.h"
+#include "app_ui_win_manage/app_ui_win_manage.h"
 
 static lv_obj_t *s_banner;
 static lv_obj_t *s_stack_lbl;

@@ -1,0 +1,148 @@
+/**
+ * @file app_ui_win_manage.h
+ *
+ * @brief 全屏层栈与窗口事件 FIFO 队列（复用 jx_queue）
+ */
+
+#ifndef APP_APP_UI_WIN_MANAGE_H
+#define APP_APP_UI_WIN_MANAGE_H
+
+// 标准库
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+// 项目其他头文件
+#include "app_event/app_event.h"
+#include "app_ui_win_registry/app_ui_win_registry.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * @brief 显示指定窗口（已顶层则成功；已打开则提升；否则压栈后 on_create、on_activate）
+ *
+ * @param win_id 窗口 ID
+ * @param user_data 传给 on_create 的用户数据
+ *
+ * @return 成功 true，失败 false
+ */
+bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data);
+
+/**
+ * @brief 关闭当前顶层窗口
+ *
+ * @return 成功 true；仅剩根窗口时 false
+ */
+bool app_ui_manage_close_top_win(void);
+
+/**
+ * @brief 仅当指定 ID 为顶层时关闭顶层窗口
+ *
+ * @param win_id 窗口 ID
+ *
+ * @return 成功 true，非顶层或失败 false
+ */
+bool app_ui_manage_close_top_win_try_id(app_ui_win_id_t win_id);
+
+/**
+ * @brief 持续关闭上层窗口直至指定 ID 成为顶层
+ *
+ * @param win_id 目标窗口 ID
+ */
+void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id);
+
+/**
+ * @brief 当前栈中窗口数量
+ *
+ * @return 栈深度
+ */
+size_t app_ui_manage_get_win_num(void);
+
+/**
+ * @brief 指定 ID 是否为当前顶层
+ *
+ * @param win_id 窗口 ID
+ *
+ * @return 是顶层 true，否则 false
+ */
+bool app_ui_manage_win_is_top(app_ui_win_id_t win_id);
+
+/**
+ * @brief 指定 ID 的窗口是否已在栈中
+ *
+ * @param win_id 窗口 ID
+ *
+ * @return 已打开 true，否则 false
+ */
+bool app_ui_manage_win_is_open(app_ui_win_id_t win_id);
+
+/**
+ * @brief 创建启动根窗口（栈为空时遍历登记表中 win_create_at_boot）
+ */
+void app_ui_manage_create_roots_win(void);
+
+/**
+ * @brief 初始化事件 FIFO 与互斥（ui_init 时调用一次）
+ *
+ * @return 成功 true
+ */
+bool app_ui_manage_event_init(void);
+
+/**
+ * @brief 释放事件队列
+ */
+void app_ui_manage_event_deinit(void);
+
+/**
+ * @brief 在 LVGL/UI 线程处理已入队事件
+ *
+ * @param max_count 0 表示处理全部；否则本轮最多处理条数
+ *
+ * @return 已分发条数
+ */
+uint32_t app_ui_manage_event_process(uint32_t max_count);
+
+/**
+ * @brief 投递事件：自栈顶向栈底传播，直至某层 on_event 返回 true
+ *
+ * @param e 事件载荷
+ *
+ * @return 入队成功 true
+ */
+bool app_ui_manage_event_post_top_down(const app_ui_event_t * e);
+
+/**
+ * @brief 投递事件：仅栈顶窗口
+ *
+ * @param e 事件载荷
+ *
+ * @return 入队成功 true
+ */
+bool app_ui_manage_event_post_top(const app_ui_event_t * e);
+
+/**
+ * @brief 投递事件：指定已打开窗口
+ *
+ * @param win_id 目标窗口 ID
+ * @param e 事件载荷
+ *
+ * @return 入队成功 true
+ */
+bool app_ui_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event_t * e);
+
+/**
+ * @brief 投递事件：栈内每一层均调用 on_event（不因 true 停止）
+ *
+ * @param e 事件载荷
+ *
+ * @return 入队成功 true
+ */
+bool app_ui_manage_event_post_broadcast_all(const app_ui_event_t * e);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* APP_APP_UI_WIN_MANAGE_H */

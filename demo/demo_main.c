@@ -11,10 +11,10 @@
 
 #include "lvgl/lvgl.h"
 
-#include "lvgl_ui_fw/app_keys.h"
-#include "lvgl_ui_fw/app_ui_win_manage.h"
-#include "lvgl_ui_fw/app_ui_win_registry.h"
-#include "lvgl_ui_fw/ui_lv_async_post.h"
+#include "app_keys/app_keys.h"
+#include "app_ui_win_manage/app_ui_win_manage.h"
+#include "app_ui_win_registry/app_ui_win_registry.h"
+#include "ui_lv_async_post/ui_lv_async_post.h"
 
 #include "demo_hal.h"
 #include "demo_worker.h"

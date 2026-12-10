@@ -10,11 +10,11 @@
 
 #include "lvgl/lvgl.h"
 
-#include "lvgl_ui_fw/app_event.h"
-#include "lvgl_ui_fw/app_keys.h"
-#include "lvgl_ui_fw/app_ui_evt_defs.h"
-#include "lvgl_ui_fw/app_ui_win_manage.h"
-#include "lvgl_ui_fw/app_ui_win_registry.h"
+#include "app_event/app_event.h"
+#include "app_keys/app_keys.h"
+#include "app_event/app_ui_evt_defs.h"
+#include "app_ui_win_manage/app_ui_win_manage.h"
+#include "app_ui_win_registry/app_ui_win_registry.h"
 
 static lv_obj_t *s_scr;
 static lv_obj_t *s_banner;

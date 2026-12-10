@@ -1,11 +1,11 @@
 /**
  * @file app_event.c
  *
- * @brief Ó¦ÓÃ´°¿ÚÊÂ¼ş¸¨Öúº¯Êı
+ * @brief åº”ç”¨çª—å£äº‹ä»¶è¾…åŠ©å‡½æ•°
  */
 
-// Ô´ÎÄ¼ş¶ÔÓ¦µÄÍ·ÎÄ¼ş
-#include "lvgl_ui_fw/app_event.h"
+// æºæ–‡ä»¶å¯¹åº”çš„å¤´æ–‡ä»¶
+#include "app_event/app_event.h"
 
 bool app_ui_event_is_lv_key(const app_ui_event_t * e)
 {

@@ -15,18 +15,27 @@
 
 ## 目录
 
+按功能分目录，`.c` / `.h` 成对存放：
+
 ```
-include/lvgl_ui_fw/   # 对外头文件
-src/                  # 框架实现
-src/port/             # 示例窗口表（宿主请替换）
-deps/                 # jx_queue / jx_stack
+src/app_event/                 # 事件载荷 + 自定义事件码
+src/app_ui_win_manage/         # 窗口层栈与事件 FIFO
+src/app_ui_win_registry/       # 窗口登记表（含示例 list，可替换）
+src/app_keys/                  # 逻辑按键路由
+src/app_logical_deliver_stack/ # 同步投递环检测
+src/ui_lv_async_post/          # 跨线程 UI 回调队列
+deps/jx_queue/                 # 定长队列
+deps/jx_stack/                 # 定长栈
+demo/                          # PC 能力演示（可选）
 ```
+
+对外头文件形如 `#include "app_event/app_event.h"`。
 
 ## 接入
 
 1. 宿主提供 **LVGL**（`#include "lvgl/lvgl.h"` 可解析）。
-2. 替换 `app_ui_win_registry_list.h/.c` 为自有窗口 ID 与 `register_callback`。
-3. 在 `app_ui_evt_defs.h` 中从 `APP_UI_EVT_USER_BASE` 追加业务事件码。
+2. 替换 `src/app_ui_win_registry/app_ui_win_registry_list.h/.c` 为自有窗口 ID 与 `register_callback`（或关闭示例 port 后自行提供）。
+3. 在 `app_event/app_ui_evt_defs.h` 中从 `APP_UI_EVT_USER_BASE` 追加业务事件码。
 4. 主循环定期调用 `app_ui_manage_event_process()` 与 `ui_lv_async_drain()`。
 5. 输入源调用 `app_keys_feed(lv_key)`。
 

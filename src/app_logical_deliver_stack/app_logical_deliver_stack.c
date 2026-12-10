@@ -1,16 +1,16 @@
 /**
  * @file app_logical_deliver_stack.c
  *
- * @brief Âß¼­Í¶µİÁ´ÊµÏÖ£¨win_id Õ» + ÔØºÉ±È¶Ô£¬»ùÓÚ jx_stack£©
+ * @brief é€»è¾‘æŠ•é€’é“¾å®ç°ï¼ˆwin_id æ ˆ + è½½è·æ¯”å¯¹ï¼ŒåŸºäº jx_stackï¼‰
  */
 
-// Ô´ÎÄ¼ş¶ÔÓ¦µÄÍ·ÎÄ¼ş
-#include "lvgl_ui_fw/app_logical_deliver_stack.h"
+// æºæ–‡ä»¶å¯¹åº”çš„å¤´æ–‡ä»¶
+#include "app_logical_deliver_stack/app_logical_deliver_stack.h"
 
-// µÚÈı·½¿âÍ·ÎÄ¼ş
+// ç¬¬ä¸‰æ–¹åº“å¤´æ–‡ä»¶
 #include "lvgl/lvgl.h"
 
-// ÏîÄ¿ÆäËûÍ·ÎÄ¼ş
+// é¡¹ç›®å…¶ä»–å¤´æ–‡ä»¶
 #include "jx_stack.h"
 
 static stack_t * s_deliver_win_stack;
@@ -18,9 +18,9 @@ static app_ui_event_t s_chain_root;
 static bool s_chain_root_valid;
 
 /**
- * @brief ÑÓ³Ù´´½¨ win_id Âß¼­Í¶µİÕ»
+ * @brief å»¶è¿Ÿåˆ›å»º win_id é€»è¾‘æŠ•é€’æ ˆ
  *
- * @return Õ»¿ÉÓÃ·µ»Ø true£¬´´½¨Ê§°Ü·µ»Ø false
+ * @return æ ˆå¯ç”¨è¿”å› trueï¼Œåˆ›å»ºå¤±è´¥è¿”å› false
  */
 static bool logical_deliver_stack_ensure(void)
 {
@@ -42,12 +42,12 @@ static bool logical_deliver_stack_ensure(void)
 }
 
 /**
- * @brief ±È½ÏÁ½ÊÂ¼şÔØºÉÊÇ·ñÏàÍ¬£¨kind/code/key »ò evt_param£©
+ * @brief æ¯”è¾ƒä¸¤äº‹ä»¶è½½è·æ˜¯å¦ç›¸åŒï¼ˆkind/code/key æˆ– evt_paramï¼‰
  *
- * @param a ÊÂ¼ş a
- * @param b ÊÂ¼ş b
+ * @param a äº‹ä»¶ a
+ * @param b äº‹ä»¶ b
  *
- * @return ÔØºÉÏàÍ¬·µ»Ø true
+ * @return è½½è·ç›¸åŒè¿”å› true
  */
 static bool logical_deliver_evt_same_payload(const app_ui_event_t * a, const app_ui_event_t * b)
 {
@@ -70,11 +70,11 @@ static bool logical_deliver_evt_same_payload(const app_ui_event_t * a, const app
 }
 
 /**
- * @brief Âß¼­Á´ÉÏÊÇ·ñÒÑ°üº¬Ö¸¶¨ win_id
+ * @brief é€»è¾‘é“¾ä¸Šæ˜¯å¦å·²åŒ…å«æŒ‡å®š win_id
  *
- * @param win_id ´°¿Ú²ã id
+ * @param win_id çª—å£å±‚ id
  *
- * @return ÒÑ´æÔÚ·µ»Ø true
+ * @return å·²å­˜åœ¨è¿”å› true
  */
 static bool logical_deliver_chain_has_win(app_ui_win_id_t win_id)
 {

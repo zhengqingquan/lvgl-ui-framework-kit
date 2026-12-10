@@ -4,7 +4,7 @@
  * @brief 示例窗口登记表（无业务屏；产品侧替换为真实 register_callback）
  */
 
-#include "lvgl_ui_fw/app_ui_win_registry.h"
+#include "app_ui_win_registry/app_ui_win_registry.h"
 
 #include <stddef.h>
 

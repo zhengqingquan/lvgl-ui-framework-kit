@@ -1,36 +1,36 @@
 /**
  * @file app_ui_win_manage.c
  *
- * @brief ´°¿Ú²ãÕ»¹ÜÀí¡¢ÏÔÊ¾/¹Ø±ÕÓëÊÂ¼ş FIFO ·Ö·¢
+ * @brief çª—å£å±‚æ ˆç®¡ç†ã€æ˜¾ç¤º/å…³é—­ä¸äº‹ä»¶ FIFO åˆ†å‘
  */
 
-// Ô´ÎÄ¼ş¶ÔÓ¦µÄÍ·ÎÄ¼ş
-#include "lvgl_ui_fw/app_ui_win_manage.h"
+// æºæ–‡ä»¶å¯¹åº”çš„å¤´æ–‡ä»¶
+#include "app_ui_win_manage/app_ui_win_manage.h"
 
-// ±ê×¼¿â
+// æ ‡å‡†åº“
 #include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
-// µÚÈı·½¿âÍ·ÎÄ¼ş
+// ç¬¬ä¸‰æ–¹åº“å¤´æ–‡ä»¶
 #include "lvgl/lvgl.h"
 
-// ÏîÄ¿ÆäËûÍ·ÎÄ¼ş
-#include "lvgl_ui_fw/app_event.h"
-#include "lvgl_ui_fw/app_keys.h"
-#include "lvgl_ui_fw/app_ui_win_registry.h"
-#include "lvgl_ui_fw/app_logical_deliver_stack.h"
+// é¡¹ç›®å…¶ä»–å¤´æ–‡ä»¶
+#include "app_event/app_event.h"
+#include "app_keys/app_keys.h"
+#include "app_ui_win_registry/app_ui_win_registry.h"
+#include "app_logical_deliver_stack/app_logical_deliver_stack.h"
 #include "jx_queue.h"
 #include "jx_stack.h"
 
 /**
- * @brief ´Ó ops È¡°²È«ÈÕÖ¾ÓÃ´°¿ÚÃû
+ * @brief ä» ops å–å®‰å…¨æ—¥å¿—ç”¨çª—å£å
  *
- * @param ops ´°¿Ú ops£¬¿ÉÎª NULL
+ * @param ops çª—å£ opsï¼Œå¯ä¸º NULL
  *
- * @return ´°¿ÚÃû»ò "?"
+ * @return çª—å£åæˆ– "?"
  */
 static const char * win_manage_ops_name(const app_ui_win_registry_ops_t * ops)
 {
@@ -41,18 +41,18 @@ static const char * win_manage_ops_name(const app_ui_win_registry_ops_t * ops)
     return ops->win_name;
 }
 
-// ´°¿Ú²ã¼¶Õ»µÄ×î´óÈİÁ¿£¬×î¶àÖ§³Ö 16 ²ã´°¿ÚÇ¶Ì×
+// çª—å£å±‚çº§æ ˆçš„æœ€å¤§å®¹é‡ï¼Œæœ€å¤šæ”¯æŒ 16 å±‚çª—å£åµŒå¥—
 #define APP_UI_WIN_LAYER_STACK_CAP 16
 
 /**
- * @brief È«¾Ö´°¿Ú²ã¼¶Õ»£¨ÑÓ³Ù³õÊ¼»¯£©
+ * @brief å…¨å±€çª—å£å±‚çº§æ ˆï¼ˆå»¶è¿Ÿåˆå§‹åŒ–ï¼‰
  */
 static stack_t * s_ui_layer_stack;
 
 /**
- * @brief È·±£²ãÕ»ÒÑ³õÊ¼»¯£¨Ê×´ÎÊ¹ÓÃÊ±´´½¨£©
+ * @brief ç¡®ä¿å±‚æ ˆå·²åˆå§‹åŒ–ï¼ˆé¦–æ¬¡ä½¿ç”¨æ—¶åˆ›å»ºï¼‰
  *
- * @return Õ»¿ÉÓÃ true£¬´´½¨Ê§°Ü false
+ * @return æ ˆå¯ç”¨ trueï¼Œåˆ›å»ºå¤±è´¥ false
  */
 static bool layer_stack_ensure(void)
 {
@@ -74,9 +74,9 @@ static bool layer_stack_ensure(void)
 }
 
 /**
- * @brief »ñÈ¡µ±Ç°¶¥²ã´°¿Ú ops
+ * @brief è·å–å½“å‰é¡¶å±‚çª—å£ ops
  *
- * @return ¶¥²ã ops£»Õ»¿ÕÎª NULL
+ * @return é¡¶å±‚ opsï¼›æ ˆç©ºä¸º NULL
  */
 static const app_ui_win_registry_ops_t * get_top_win_ops(void)
 {
@@ -91,11 +91,11 @@ static const app_ui_win_registry_ops_t * get_top_win_ops(void)
 }
 
 /**
- * @brief ÓÉ ops Ö¸Õë·´²é win_id£¨ÓÃÓÚÈÕÖ¾ÓëÂß¼­Í¶µİÕ»£©
+ * @brief ç”± ops æŒ‡é’ˆåæŸ¥ win_idï¼ˆç”¨äºæ—¥å¿—ä¸é€»è¾‘æŠ•é€’æ ˆï¼‰
  *
- * @param ops ´°¿Ú ops
+ * @param ops çª—å£ ops
  *
- * @return ¶ÔÓ¦ win_id£»Î´ÕÒµ½Îª APP_UI_WIN_ID_COUNT
+ * @return å¯¹åº” win_idï¼›æœªæ‰¾åˆ°ä¸º APP_UI_WIN_ID_COUNT
  */
 static app_ui_win_id_t win_manage_ops_to_win_id(const app_ui_win_registry_ops_t * ops)
 {
@@ -118,12 +118,12 @@ static app_ui_win_id_t win_manage_ops_to_win_id(const app_ui_win_registry_ops_t 
 }
 
 /**
- * @brief Ïòµ¥²ãÍ¶µİÊÂ¼ş£¨¾­ logical_deliver_stack ·ÀÖØÈë£©
+ * @brief å‘å•å±‚æŠ•é€’äº‹ä»¶ï¼ˆç» logical_deliver_stack é˜²é‡å…¥ï¼‰
  *
- * @param o Ä¿±ê²ã ops
- * @param e ÊÂ¼şÔØºÉ
+ * @param o ç›®æ ‡å±‚ ops
+ * @param e äº‹ä»¶è½½è·
  *
- * @return on_event ·µ»Ø true ±íÊ¾ÒÑ´¦Àí
+ * @return on_event è¿”å› true è¡¨ç¤ºå·²å¤„ç†
  */
 static bool win_manage_deliver_to_ops(const app_ui_win_registry_ops_t * o, const app_ui_event_t * e)
 {
@@ -151,11 +151,11 @@ static bool win_manage_deliver_to_ops(const app_ui_win_registry_ops_t * o, const
 }
 
 /**
- * @brief ÔÚ´°¿ÚÕ»ÖĞ²éÕÒ ops µÄË÷Òı£¨×ÔÕ»¶¥¼ÆÊı£©
+ * @brief åœ¨çª—å£æ ˆä¸­æŸ¥æ‰¾ ops çš„ç´¢å¼•ï¼ˆè‡ªæ ˆé¡¶è®¡æ•°ï¼‰
  *
- * @param target_ops Ä¿±ê´°¿Ú ops
+ * @param target_ops ç›®æ ‡çª—å£ ops
  *
- * @return Ë÷Òı£»Î´ÕÒµ½Îª (size_t)-1
+ * @return ç´¢å¼•ï¼›æœªæ‰¾åˆ°ä¸º (size_t)-1
  */
 static size_t win_manage_find_stack_index_for_ops(const app_ui_win_registry_ops_t * target_ops)
 {
@@ -180,11 +180,11 @@ static size_t win_manage_find_stack_index_for_ops(const app_ui_win_registry_ops_
 }
 
 /**
- * @brief ½«ÒÑ´ò¿ª´°¿ÚÌáÉıµ½Õ»¶¥²¢ on_activate
+ * @brief å°†å·²æ‰“å¼€çª—å£æå‡åˆ°æ ˆé¡¶å¹¶ on_activate
  *
- * @param target Ä¿±ê´°¿Ú ops
+ * @param target ç›®æ ‡çª—å£ ops
  *
- * @return ÌáÉı³É¹¦ true£¬·ñÔò false
+ * @return æå‡æˆåŠŸ trueï¼Œå¦åˆ™ false
  */
 static bool win_manage_raise_existing_to_top(const app_ui_win_registry_ops_t * target)
 {
@@ -259,14 +259,14 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
 {
     const app_ui_win_registry_ops_t * ops = app_ui_win_registry_find_ops_by_id(win_id);
 
-    // ¼ì²é´°¿ÚÊÇ·ñÒÑ×¢²á
+    // æ£€æŸ¥çª—å£æ˜¯å¦å·²æ³¨å†Œ
     if (ops == NULL)
     {
         LV_LOG_WARN("win manage show: win_id=%u not registered", (unsigned)win_id);
         return false;
     }
 
-    // Èç¹û´°¿ÚÒÑ¾­ÊÇ¶¥²ã£¬Ö±½Ó·µ»Ø³É¹¦
+    // å¦‚æœçª—å£å·²ç»æ˜¯é¡¶å±‚ï¼Œç›´æ¥è¿”å›æˆåŠŸ
     if (app_ui_manage_win_is_top(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already top",
@@ -274,7 +274,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return true;
     }
 
-    // È·±£²ãÕ»ÒÑ³õÊ¼»¯
+    // ç¡®ä¿å±‚æ ˆå·²åˆå§‹åŒ–
     if (!layer_stack_ensure())
     {
         LV_LOG_WARN("win manage show: layer stack init failed, win_id=%u name=%s",
@@ -282,7 +282,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return false;
     }
 
-    // Èç¹û´°¿ÚÒÑ´ò¿ªµ«²»ÔÚ¶¥²ã£¬½«ÆäÌáÉıµ½¶¥²ã
+    // å¦‚æœçª—å£å·²æ‰“å¼€ä½†ä¸åœ¨é¡¶å±‚ï¼Œå°†å…¶æå‡åˆ°é¡¶å±‚
     if (app_ui_manage_win_is_open(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already open, raising",
@@ -290,7 +290,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return win_manage_raise_existing_to_top(ops);
     }
 
-    // ¼ì²éÕ»ÊÇ·ñÒÑÂú
+    // æ£€æŸ¥æ ˆæ˜¯å¦å·²æ»¡
     if (stack_is_full(s_ui_layer_stack))
     {
         LV_LOG_WARN("win manage show: stack full, win_id=%u name=%s depth=%u",
@@ -299,7 +299,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return false;
     }
 
-    // Èç¹ûÓĞÆäËû´°¿Ú´æÔÚ£¬ÏÈÊ§»îµ±Ç°¶¥²ã´°¿Ú
+    // å¦‚æœæœ‰å…¶ä»–çª—å£å­˜åœ¨ï¼Œå…ˆå¤±æ´»å½“å‰é¡¶å±‚çª—å£
     if (stack_depth(s_ui_layer_stack) > 0U)
     {
         void * prev_p;
@@ -316,7 +316,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         }
     }
 
-    // ½«ĞÂ´°¿ÚµÄ²Ù×÷º¯ÊıÖ¸ÕëÑ¹ÈëÕ»
+    // å°†æ–°çª—å£çš„æ“ä½œå‡½æ•°æŒ‡é’ˆå‹å…¥æ ˆ
     {
         const app_ui_win_registry_ops_t * push_ops = ops;
 
@@ -332,7 +332,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
                 (unsigned)win_id, win_manage_ops_name(ops),
                 (unsigned)stack_depth(s_ui_layer_stack), user_data);
 
-    // ´´½¨´°¿Ú£¨Èç¹ûÌá¹©ÁËon_create»Øµ÷£©
+    // åˆ›å»ºçª—å£ï¼ˆå¦‚æœæä¾›äº†on_createå›è°ƒï¼‰
     if (ops->on_create != NULL)
     {
         LV_LOG_USER("win manage show: on_create name=%s user_data=%p",
@@ -340,7 +340,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         ops->on_create(user_data);
     }
 
-    // ¼¤»î´°¿Ú
+    // æ¿€æ´»çª—å£
     if (ops->on_activate != NULL)
     {
         LV_LOG_USER("win manage show: on_activate name=%s", win_manage_ops_name(ops));
@@ -395,7 +395,7 @@ bool app_ui_manage_close_top_win(void)
 
     (void)stack_pop(s_ui_layer_stack, &top_p);
 
-    /* ¶¥²ã on_destroy ºó»Ö¸´ lv_layer_top °´¼ü½¹µã */
+    /* é¡¶å±‚ on_destroy åæ¢å¤ lv_layer_top æŒ‰é”®ç„¦ç‚¹ */
     app_keys_route_refocus();
 
     if (stack_depth(s_ui_layer_stack) > 0U)
@@ -495,11 +495,11 @@ void app_ui_manage_create_roots_win(void)
 }
 
 /**
- * @brief ÊÂ¼ş·Ö·¢Ç°»ñÈ¡Õ»Éî¶È£¬Ê§°Ü·µ»Ø 0
+ * @brief äº‹ä»¶åˆ†å‘å‰è·å–æ ˆæ·±åº¦ï¼Œå¤±è´¥è¿”å› 0
  *
- * @param e ÊÂ¼şÔØºÉ£¨½öÓÃÓÚ NULL ¼ì²é£©
+ * @param e äº‹ä»¶è½½è·ï¼ˆä»…ç”¨äº NULL æ£€æŸ¥ï¼‰
  *
- * @return Õ»Éî¶È
+ * @return æ ˆæ·±åº¦
  */
 static size_t win_manage_event_stack_depth_or_zero(const app_ui_event_t * e)
 {
@@ -516,7 +516,7 @@ static size_t win_manage_event_stack_depth_or_zero(const app_ui_event_t * e)
     return stack_depth(s_ui_layer_stack);
 }
 
-/* ----- ÊÂ¼ş¶ÓÁĞ£¨Ô­ app_event_bus ºÏ²¢£© ----- */
+/* ----- äº‹ä»¶é˜Ÿåˆ—ï¼ˆåŸ app_event_bus åˆå¹¶ï¼‰ ----- */
 
 #ifndef APP_UI_EVENT_QUEUE_CAP
 #define APP_UI_EVENT_QUEUE_CAP 48U
@@ -524,29 +524,29 @@ static size_t win_manage_event_stack_depth_or_zero(const app_ui_event_t * e)
 
 #if !defined(APP_UI_EVENT_NO_MUTEX)
 #define APP_UI_EVENT_USE_MUTEX 1
-// ²Ù×÷ÏµÍ³/ÏµÍ³Í·ÎÄ¼ş
+// æ“ä½œç³»ç»Ÿ/ç³»ç»Ÿå¤´æ–‡ä»¶
 #include <pthread.h>
 #endif
 
 /**
- * @brief ÄÚ²¿ÊÂ¼şÂ·ÓÉÖÖÀà£¨½ö±¾ÎÄ¼ş£¬²»ÈëÍ·ÎÄ¼ş£©
+ * @brief å†…éƒ¨äº‹ä»¶è·¯ç”±ç§ç±»ï¼ˆä»…æœ¬æ–‡ä»¶ï¼Œä¸å…¥å¤´æ–‡ä»¶ï¼‰
  */
 enum win_manage_evt_kind {
-	WIN_MANAGE_EVT_TOP_DOWN = 0,	/**< ×ÔÕ»¶¥ÏòÕ»µ× */
-	WIN_MANAGE_EVT_TOP,		/**< ½öÕ»¶¥ */
-	WIN_MANAGE_EVT_WIN,		/**< Ö¸¶¨ win_id */
-	WIN_MANAGE_EVT_BROADCAST,	/**< Õ»ÄÚ¹ã²¥ */
+	WIN_MANAGE_EVT_TOP_DOWN = 0,	/**< è‡ªæ ˆé¡¶å‘æ ˆåº• */
+	WIN_MANAGE_EVT_TOP,		/**< ä»…æ ˆé¡¶ */
+	WIN_MANAGE_EVT_WIN,		/**< æŒ‡å®š win_id */
+	WIN_MANAGE_EVT_BROADCAST,	/**< æ ˆå†…å¹¿æ’­ */
 };
 
 typedef enum win_manage_evt_kind win_manage_evt_kind_t;
 
 /**
- * @brief Èë¶ÓÏûÏ¢£ºÊÂ¼şÔØºÉ + Â·ÓÉÖÖÀà + Ä¿±ê win_id
+ * @brief å…¥é˜Ÿæ¶ˆæ¯ï¼šäº‹ä»¶è½½è· + è·¯ç”±ç§ç±» + ç›®æ ‡ win_id
  */
 typedef struct win_manage_evt_msg {
-	app_ui_event_t ev;		/**< ÊÂ¼ş¸±±¾ */
-	win_manage_evt_kind_t kind;	/**< ·Ö·¢Â·ÓÉ */
-	app_ui_win_id_t win_id;		/**< WIN Â·ÓÉÊ±µÄÄ¿±ê ID */
+	app_ui_event_t ev;		/**< äº‹ä»¶å‰¯æœ¬ */
+	win_manage_evt_kind_t kind;	/**< åˆ†å‘è·¯ç”± */
+	app_ui_win_id_t win_id;		/**< WIN è·¯ç”±æ—¶çš„ç›®æ ‡ ID */
 } win_manage_evt_msg_t;
 
 static bool win_manage_evt_run_top_down(const app_ui_event_t * e, app_ui_win_id_t win_id);
@@ -556,11 +556,11 @@ static bool win_manage_evt_run_broadcast_all(const app_ui_event_t * e,
                                              app_ui_win_id_t win_id);
 
 /**
- * @brief Â·ÓÉÖÖÀàÃû³Æ£¨ÈÕÖ¾ÓÃ£©
+ * @brief è·¯ç”±ç§ç±»åç§°ï¼ˆæ—¥å¿—ç”¨ï¼‰
  *
- * @param kind Â·ÓÉÃ¶¾Ù
+ * @param kind è·¯ç”±æšä¸¾
  *
- * @return ¾²Ì¬×Ö·û´®
+ * @return é™æ€å­—ç¬¦ä¸²
  */
 static const char * win_manage_evt_kind_name(win_manage_evt_kind_t kind)
 {
@@ -580,7 +580,7 @@ static const char * win_manage_evt_kind_name(win_manage_evt_kind_t kind)
 }
 
 /**
- * @brief ÊÂ¼ş FIFO ¶ÓÁĞ
+ * @brief äº‹ä»¶ FIFO é˜Ÿåˆ—
  */
 static jx_queue_t * s_evt_queue;
 
@@ -591,9 +591,9 @@ static bool s_evt_mutex_ready;
 
 #if defined(APP_UI_EVENT_USE_MUTEX)
 /**
- * @brief ´´½¨ÊÂ¼ş¶ÓÁĞ»¥³âËø
+ * @brief åˆ›å»ºäº‹ä»¶é˜Ÿåˆ—äº’æ–¥é”
  *
- * @return ³É¹¦ true
+ * @return æˆåŠŸ true
  */
 static bool win_manage_evt_mutex_create(void)
 {
@@ -639,7 +639,7 @@ static bool win_manage_evt_mutex_create(void)
 }
 
 /**
- * @brief Ïú»ÙÊÂ¼ş¶ÓÁĞ»¥³âËø
+ * @brief é”€æ¯äº‹ä»¶é˜Ÿåˆ—äº’æ–¥é”
  */
 static void win_manage_evt_mutex_destroy(void)
 {
@@ -654,9 +654,9 @@ static void win_manage_evt_mutex_destroy(void)
 #endif
 
 /**
- * @brief ¼ÓËøÊÂ¼ş¶ÓÁĞ
+ * @brief åŠ é”äº‹ä»¶é˜Ÿåˆ—
  *
- * @return ³É¹¦ true
+ * @return æˆåŠŸ true
  */
 static bool win_manage_evt_lock(void)
 {
@@ -684,7 +684,7 @@ static bool win_manage_evt_lock(void)
 }
 
 /**
- * @brief ½âËøÊÂ¼ş¶ÓÁĞ
+ * @brief è§£é”äº‹ä»¶é˜Ÿåˆ—
  */
 static void win_manage_evt_unlock(void)
 {
@@ -699,9 +699,9 @@ static void win_manage_evt_unlock(void)
 }
 
 /**
- * @brief È·±£ÊÂ¼ş¶ÓÁĞÒÑ³õÊ¼»¯
+ * @brief ç¡®ä¿äº‹ä»¶é˜Ÿåˆ—å·²åˆå§‹åŒ–
  *
- * @return ¶ÓÁĞ¿ÉÓÃ true
+ * @return é˜Ÿåˆ—å¯ç”¨ true
  */
 static bool win_manage_evt_queue_ensure(void)
 {
@@ -714,11 +714,11 @@ static bool win_manage_evt_queue_ensure(void)
 }
 
 /**
- * @brief ½âÎöÈë¶ÓÊ±µÄÄ¿±ê win_id£¨Âß¼­Í¶µİÕ»È¥ÖØ£©
+ * @brief è§£æå…¥é˜Ÿæ—¶çš„ç›®æ ‡ win_idï¼ˆé€»è¾‘æŠ•é€’æ ˆå»é‡ï¼‰
  *
- * @param msg_in Èë¶ÓÏûÏ¢
+ * @param msg_in å…¥é˜Ÿæ¶ˆæ¯
  *
- * @return Ä¿±ê win_id£»ÎŞÌØ¶¨Ä¿±êÎª APP_UI_WIN_ID_COUNT
+ * @return ç›®æ ‡ win_idï¼›æ— ç‰¹å®šç›®æ ‡ä¸º APP_UI_WIN_ID_COUNT
  */
 static app_ui_win_id_t win_manage_evt_enqueue_target_win_id(const win_manage_evt_msg_t * msg_in)
 {
@@ -741,11 +741,11 @@ static app_ui_win_id_t win_manage_evt_enqueue_target_win_id(const win_manage_evt
 }
 
 /**
- * @brief ½«ÏûÏ¢Èë¶Ó£¨º¬Âß¼­Í¶µİÕ»È¥ÖØ£©
+ * @brief å°†æ¶ˆæ¯å…¥é˜Ÿï¼ˆå«é€»è¾‘æŠ•é€’æ ˆå»é‡ï¼‰
  *
- * @param msg_in Èë¶ÓÏûÏ¢
+ * @param msg_in å…¥é˜Ÿæ¶ˆæ¯
  *
- * @return Èë¶Ó³É¹¦ true
+ * @return å…¥é˜ŸæˆåŠŸ true
  */
 static bool win_manage_evt_enqueue_msg(const win_manage_evt_msg_t * msg_in)
 {
@@ -850,9 +850,9 @@ void app_ui_manage_event_deinit(void)
 }
 
 /**
- * @brief °´Â·ÓÉÖÖÀàÍ¬²½·Ö·¢µ¥ÌõÒÑ³ö¶ÓÏûÏ¢
+ * @brief æŒ‰è·¯ç”±ç§ç±»åŒæ­¥åˆ†å‘å•æ¡å·²å‡ºé˜Ÿæ¶ˆæ¯
  *
- * @param msg ³ö¶ÓÏûÏ¢
+ * @param msg å‡ºé˜Ÿæ¶ˆæ¯
  */
 static void win_manage_evt_dispatch_by_kind(const win_manage_evt_msg_t * msg)
 {
@@ -909,7 +909,7 @@ uint32_t app_ui_manage_event_process(uint32_t max_count)
         batch = (size_t)max_count;
     }
 
-    /* ½ö´¦ÀíÈë¶ÓÊ±Éî¶È£¬²» drain ±¾ÂÖ process ÆÚ¼äĞÂÈë¶ÓÊÂ¼ş */
+    /* ä»…å¤„ç†å…¥é˜Ÿæ—¶æ·±åº¦ï¼Œä¸ drain æœ¬è½® process æœŸé—´æ–°å…¥é˜Ÿäº‹ä»¶ */
     for (i = 0U; i < batch; ++i)
     {
         win_manage_evt_msg_t msg;
@@ -941,12 +941,12 @@ uint32_t app_ui_manage_event_process(uint32_t max_count)
 }
 
 /**
- * @brief top_down Í¬²½·Ö·¢£º×ÔÕ»¶¥ÏòÕ»µ×Ö±ÖÁ handled
+ * @brief top_down åŒæ­¥åˆ†å‘ï¼šè‡ªæ ˆé¡¶å‘æ ˆåº•ç›´è‡³ handled
  *
- * @param e ÊÂ¼şÔØºÉ
- * @param win_id Î´Ê¹ÓÃ£¨±£Áô²ÎÊı£©
+ * @param e äº‹ä»¶è½½è·
+ * @param win_id æœªä½¿ç”¨ï¼ˆä¿ç•™å‚æ•°ï¼‰
  *
- * @return ÒÑ´¦Àí true
+ * @return å·²å¤„ç† true
  */
 static bool win_manage_evt_run_top_down(const app_ui_event_t * e, app_ui_win_id_t win_id)
 {
@@ -993,12 +993,12 @@ bool app_ui_manage_event_post_top_down(const app_ui_event_t * e)
 }
 
 /**
- * @brief ½öÕ»¶¥Í¬²½·Ö·¢
+ * @brief ä»…æ ˆé¡¶åŒæ­¥åˆ†å‘
  *
- * @param e ÊÂ¼şÔØºÉ
- * @param win_id Î´Ê¹ÓÃ£¨±£Áô²ÎÊı£©
+ * @param e äº‹ä»¶è½½è·
+ * @param win_id æœªä½¿ç”¨ï¼ˆä¿ç•™å‚æ•°ï¼‰
  *
- * @return ÒÑ´¦Àí true
+ * @return å·²å¤„ç† true
  */
 static bool win_manage_evt_run_top(const app_ui_event_t * e, app_ui_win_id_t win_id)
 {
@@ -1034,12 +1034,12 @@ bool app_ui_manage_event_post_top(const app_ui_event_t * e)
 }
 
 /**
- * @brief Ö¸¶¨ win_id ÒÑ´ò¿ª²ãÍ¬²½·Ö·¢
+ * @brief æŒ‡å®š win_id å·²æ‰“å¼€å±‚åŒæ­¥åˆ†å‘
  *
- * @param e ÊÂ¼şÔØºÉ
- * @param win_id Ä¿±ê´°¿Ú ID
+ * @param e äº‹ä»¶è½½è·
+ * @param win_id ç›®æ ‡çª—å£ ID
  *
- * @return ÒÑ´¦Àí true
+ * @return å·²å¤„ç† true
  */
 static bool win_manage_evt_run_win(const app_ui_event_t * e, app_ui_win_id_t win_id)
 {
@@ -1099,12 +1099,12 @@ bool app_ui_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event_t *
 }
 
 /**
- * @brief ¹ã²¥£ºÕ»ÄÚÃ¿Ò»²ã¾ù³¢ÊÔ on_event
+ * @brief å¹¿æ’­ï¼šæ ˆå†…æ¯ä¸€å±‚å‡å°è¯• on_event
  *
- * @param e ÊÂ¼şÔØºÉ
- * @param win_id Î´Ê¹ÓÃ£¨±£Áô²ÎÊı£©
+ * @param e äº‹ä»¶è½½è·
+ * @param win_id æœªä½¿ç”¨ï¼ˆä¿ç•™å‚æ•°ï¼‰
  *
- * @return ÈÎÒ»²ã handled Ôò true
+ * @return ä»»ä¸€å±‚ handled åˆ™ true
  */
 static bool win_manage_evt_run_broadcast_all(const app_ui_event_t * e, app_ui_win_id_t win_id)
 {
