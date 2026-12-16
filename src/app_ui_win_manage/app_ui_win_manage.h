@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_manage.h
  *
- * @brief 全屏层栈查询与空栈策略；推迟改栈见 deferred.h，事件见 event.h
+ * @brief 全屏层栈查询与空栈策略；窗口界面变更队列见 deferred.h，事件见 event.h
  */
 
 #ifndef APP_UI_WIN_MANAGE_H

@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_manage.c
  *
- * @brief 窗口层栈：查询、apply 改栈与空栈策略
+ * @brief 窗口层栈：查询、apply 界面变更与空栈策略
  */
 
 // 源文件对应的头文件

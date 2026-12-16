@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_manage_deferred.c
  *
- * @brief 窗口推迟改栈队列：show/close 入队，deferred_process 出队后调层栈 apply
+ * @brief 窗口界面变更队列：show/close 入队，deferred_process 出队后调层栈 apply
  */
 
 // 源文件对应的头文件
@@ -33,11 +33,11 @@ typedef enum
 } app_ui_deferred_op_t;
 
 /**
- * @brief 推迟改栈请求（SHOW 时内嵌打开参数副本与释放回调）
+ * @brief 窗口界面变更请求（SHOW 时内嵌打开参数副本与释放回调）
  */
 typedef struct
 {
-    app_ui_deferred_op_t op; /**< 推迟操作 */
+    app_ui_deferred_op_t op; /**< 界面变更操作 */
     app_ui_win_id_t win_id; /**< 目标窗口 ID */
     uint8_t open_args_len; /**< SHOW：拷贝长度；其余 op 为 0 */
     uint8_t open_args[APP_UI_WIN_OPEN_ARGS_MAX]; /**< SHOW：打开参数副本 */
@@ -58,7 +58,7 @@ static jx_queue_t* s_deferred_queue;
 static bool s_deferred_processing;
 
 /**
- * @brief 确保推迟改栈队列已创建
+ * @brief 确保窗口界面变更队列已创建
  *
  * @return 队列可用 true
  */
@@ -84,7 +84,7 @@ static bool win_manage_deferred_queue_ensure(void)
 }
 
 /**
- * @brief 推迟改栈请求入队
+ * @brief 窗口界面变更请求入队
  *
  * @param req 请求
  *
@@ -114,7 +114,7 @@ static bool win_manage_deferred_enqueue(const app_ui_deferred_req_t* req)
 }
 
 /**
- * @brief 推迟改栈队列溢出次数（供 drop_stats 汇总）
+ * @brief 窗口界面变更队列溢出次数（供 drop_stats 汇总）
  *
  * @return jx_queue 溢出计数
  */
@@ -124,7 +124,7 @@ uint32_t win_manage_deferred_get_overflow_count(void)
 }
 
 /**
- * @brief 清零推迟改栈队列溢出次数
+ * @brief 清零窗口界面变更队列溢出次数
  */
 void win_manage_deferred_reset_overflow_count(void)
 {

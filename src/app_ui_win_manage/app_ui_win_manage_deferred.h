@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_manage_deferred.h
  *
- * @brief 窗口推迟改栈：show/close 入队与 deferred_process
+ * @brief 窗口界面变更队列：show/close 入队，deferred_process 出队 apply
  */
 
 #ifndef APP_UI_WIN_MANAGE_DEFERRED_H
@@ -39,7 +39,7 @@ typedef void (*app_ui_win_open_args_release_fn)(app_ui_win_id_t win_id, void* op
                                                size_t open_args_len, void* user_data);
 
 /**
- * @brief 请求显示窗口（入队；真正 create/activate/切屏在 deferred_process）
+ * @brief 请求显示窗口（入界面变更队列；真正 create/activate/切屏在 deferred_process）
  *
  * 未打开则入队压栈；已打开则入队：覆写栈项内 open_args 并 on_activate（已顶亦同；非顶先抬升）。
  * 宿主须在每次 lv_timer_handler() 之后调用 app_ui_win_manage_deferred_process()。
@@ -61,7 +61,7 @@ bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, const void* open_args,
                                 void* release_user_data);
 
 /**
- * @brief 请求关闭当前顶层窗口（入队；destroy/切屏在 deferred_process）
+ * @brief 请求关闭当前顶层窗口（入界面变更队列；destroy/切屏在 deferred_process）
  *
  * @return 接受请求 true；仅剩一层且未允许空栈、或队列满时 false
  */
@@ -84,7 +84,7 @@ bool app_ui_win_manage_close_top_win_try_id(app_ui_win_id_t win_id);
 void app_ui_win_manage_close_win_until_top_is(app_ui_win_id_t win_id);
 
 /**
- * @brief 执行已入队的 show/close（须在 lv_timer_handler 返回后调用）
+ * @brief 执行窗口界面变更队列中已入队的 show/close（须在 lv_timer_handler 返回后调用）
  *
  * 避免在 LV_EVENT_CLICKED 等同栈路径里 destroy 活动屏再 lv_scr_load。
  */

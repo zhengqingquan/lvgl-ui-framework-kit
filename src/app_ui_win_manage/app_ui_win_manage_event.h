@@ -87,7 +87,7 @@ typedef struct app_ui_win_manage_drop_stats
 {
 	uint32_t event_queue_full;	  /**< 事件 FIFO 满，拒收入队 */
 	uint32_t event_ring_dedup;	  /**< logical_deliver 判定环，丢弃入队 */
-	uint32_t deferred_queue_full; /**< 推迟改栈队列满，拒收 show/close */
+	uint32_t deferred_queue_full; /**< 窗口界面变更队列满，拒收 show/close */
 } app_ui_win_manage_drop_stats_t;
 
 /**
@@ -98,7 +98,7 @@ typedef struct app_ui_win_manage_drop_stats
 void app_ui_win_manage_get_drop_stats(app_ui_win_manage_drop_stats_t* out);
 
 /**
- * @brief 将丢弃计数清零（含事件队列满、推迟改栈队列满与环检测）
+ * @brief 将丢弃计数清零（含事件队列满、窗口界面变更队列满与环检测）
  */
 void app_ui_win_manage_reset_drop_stats(void);
 

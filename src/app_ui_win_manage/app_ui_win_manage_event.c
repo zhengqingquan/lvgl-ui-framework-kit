@@ -56,7 +56,7 @@ typedef struct win_manage_evt_msg
     app_ui_win_id_t win_id; /**< WIN 路由时的目标 ID */
 } win_manage_evt_msg_t;
 
-/* deferred.c：推迟改栈队列溢出（jx_queue） */
+/* deferred.c：窗口界面变更队列溢出（jx_queue） */
 uint32_t win_manage_deferred_get_overflow_count(void);
 void win_manage_deferred_reset_overflow_count(void);
 
