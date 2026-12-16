@@ -133,7 +133,7 @@ bool app_ui_win_manage_close_top_win(void)
 	}
 
 	req.op = APP_UI_NAV_CLOSE_TOP;
-	req.win_id = APP_UI_WIN_ID_COUNT;
+	req.win_id = APP_UI_WIN_ID_INVALID;
 	req.user_data = NULL;
 	return win_manage_nav_enqueue(&req);
 }

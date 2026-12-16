@@ -246,12 +246,12 @@ static bool win_manage_evt_queue_ensure(void)
  *
  * @param msg_in 入队消息
  *
- * @return 目标 win_id；无特定目标为 APP_UI_WIN_ID_COUNT
+ * @return 目标 win_id；无特定目标为 APP_UI_WIN_ID_INVALID
  */
 static app_ui_win_id_t win_manage_evt_enqueue_target_win_id(const win_manage_evt_msg_t * msg_in)
 {
 	if (msg_in == NULL) {
-		return APP_UI_WIN_ID_COUNT;
+		return APP_UI_WIN_ID_INVALID;
 	}
 
 	if (msg_in->kind == WIN_MANAGE_EVT_WIN) {
@@ -262,7 +262,7 @@ static app_ui_win_id_t win_manage_evt_enqueue_target_win_id(const win_manage_evt
 		return app_ui_win_manage_get_top_win_id();
 	}
 
-	return APP_UI_WIN_ID_COUNT;
+	return APP_UI_WIN_ID_INVALID;
 }
 
 /**
@@ -509,7 +509,7 @@ bool app_ui_win_manage_event_post_top_down(const app_ui_event_t * e)
 
 	msg.ev = *e;
 	msg.kind = WIN_MANAGE_EVT_TOP_DOWN;
-	msg.win_id = APP_UI_WIN_ID_COUNT;
+	msg.win_id = APP_UI_WIN_ID_INVALID;
 	return win_manage_evt_enqueue_msg(&msg);
 }
 
@@ -545,7 +545,7 @@ bool app_ui_win_manage_event_post_top(const app_ui_event_t * e)
 
 	msg.ev = *e;
 	msg.kind = WIN_MANAGE_EVT_TOP;
-	msg.win_id = APP_UI_WIN_ID_COUNT;
+	msg.win_id = APP_UI_WIN_ID_INVALID;
 	return win_manage_evt_enqueue_msg(&msg);
 }
 
@@ -630,6 +630,6 @@ bool app_ui_win_manage_event_post_broadcast_all(const app_ui_event_t * e)
 
 	msg.ev = *e;
 	msg.kind = WIN_MANAGE_EVT_BROADCAST;
-	msg.win_id = APP_UI_WIN_ID_COUNT;
+	msg.win_id = APP_UI_WIN_ID_INVALID;
 	return win_manage_evt_enqueue_msg(&msg);
 }

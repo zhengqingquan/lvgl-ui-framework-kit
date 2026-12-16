@@ -41,7 +41,7 @@ void app_ui_logical_deliver_stack_leave(void);
  * @brief 入队前判断是否会在活跃投递链上形成同载荷逻辑环
  *
  * @param route_revisits_chain top_down/broadcast 为 true（会重_walk 链上各层）
- * @param target_win_id post_top/post_win 的目标层；无效时传 APP_UI_WIN_ID_COUNT
+ * @param target_win_id post_top/post_win 的目标层；无效时传 APP_UI_WIN_ID_INVALID
  * @param enqueue_ev 待入队事件
  *
  * @return 应丢弃入队返回 true

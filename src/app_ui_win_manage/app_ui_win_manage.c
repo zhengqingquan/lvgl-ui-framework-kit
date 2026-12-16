@@ -364,7 +364,7 @@ app_ui_win_id_t app_ui_win_manage_get_top_win_id(void)
 	app_ui_win_id_t win_id;
 
 	if (!stack_peek(s_ui_layer_stack, (void **)&win_id)) {
-		return APP_UI_WIN_ID_COUNT;
+		return APP_UI_WIN_ID_INVALID;
 	}
 
 	return win_id;
@@ -375,11 +375,11 @@ app_ui_win_id_t app_ui_win_manage_get_win_id_at(size_t index_from_bottom)
 	app_ui_win_id_t win_id;
 
 	if (s_ui_layer_stack == NULL) {
-		return APP_UI_WIN_ID_COUNT;
+		return APP_UI_WIN_ID_INVALID;
 	}
 
 	if (!stack_lookup(s_ui_layer_stack, index_from_bottom, (void **)&win_id)) {
-		return APP_UI_WIN_ID_COUNT;
+		return APP_UI_WIN_ID_INVALID;
 	}
 
 	return win_id;

@@ -10,12 +10,16 @@
 extern "C" {
 #endif
 
+/**
+ * @brief Demo 窗口层 ID（合法窗 → COUNT → INVALID）
+ */
 enum app_ui_win_id {
 	APP_UI_WIN_ID_HOME = 0,
 	APP_UI_WIN_ID_SETTINGS,
 	APP_UI_WIN_ID_CONFIRM,
 	APP_UI_WIN_ID_ABOUT,
-	APP_UI_WIN_ID_COUNT,
+	APP_UI_WIN_ID_COUNT,	/**< 合法窗口个数（不作 win_id 传参） */
+	APP_UI_WIN_ID_INVALID,	/**< 无效 / 栈空 / 越界 / 无目标 */
 };
 
 typedef enum app_ui_win_id app_ui_win_id_t;

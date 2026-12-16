@@ -30,7 +30,7 @@ size_t app_ui_win_manage_get_win_num(void);
 /**
  * @brief 当前栈顶窗口 ID
  *
- * @return 栈顶 win_id；栈空为 APP_UI_WIN_ID_COUNT
+ * @return 栈顶 win_id；栈空为 APP_UI_WIN_ID_INVALID
  */
 app_ui_win_id_t app_ui_win_manage_get_top_win_id(void);
 
@@ -39,7 +39,7 @@ app_ui_win_id_t app_ui_win_manage_get_top_win_id(void);
  *
  * @param index_from_bottom 自栈底起的下标，须小于 get_win_num()
  *
- * @return 对应 win_id；越界为 APP_UI_WIN_ID_COUNT
+ * @return 对应 win_id；越界为 APP_UI_WIN_ID_INVALID
  */
 app_ui_win_id_t app_ui_win_manage_get_win_id_at(size_t index_from_bottom);
 
