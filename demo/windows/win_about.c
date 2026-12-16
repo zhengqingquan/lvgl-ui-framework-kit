@@ -11,9 +11,9 @@
 
 #include "lvgl/lvgl.h"
 
-#include "app_event/app_event.h"
-#include "app_keys/app_keys.h"
-#include "app_event/app_ui_evt_defs.h"
+#include "app_ui_event/app_ui_event.h"
+#include "app_ui_keys/app_ui_keys.h"
+#include "app_ui_event/app_ui_event_defs.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
 #include "app_ui_win_registry/app_ui_win_registry.h"
 
@@ -45,7 +45,7 @@ static void refresh_body(void)
 static void on_close(lv_event_t *e)
 {
 	(void)e;
-	(void)app_ui_manage_close_top_win_try_id(APP_UI_WIN_ID_ABOUT);
+	(void)app_ui_win_manage_close_top_win_try_id(APP_UI_WIN_ID_ABOUT);
 }
 
 static void about_on_create(void *user_data)
@@ -99,21 +99,21 @@ static bool about_on_event(const app_ui_event_t *e)
 	if (e == NULL)
 		return false;
 
-	if (e->evt_kind == APP_UI_EVT_KIND_APP &&
-	    e->evt_code == (uint32_t)APP_UI_EVT_WORKER_TICK) {
+	if (e->evt_kind == APP_UI_EVENT_KIND_APP &&
+	    e->evt_code == (uint32_t)APP_UI_EVENT_WORKER_TICK) {
 		s_worker_seen = (unsigned)(uintptr_t)e->evt_param;
 		refresh_body();
 		return true;
 	}
 
-	if (e->evt_kind == APP_UI_EVT_KIND_APP &&
-	    e->evt_code == (uint32_t)APP_UI_EVT_BROADCAST_PING) {
+	if (e->evt_kind == APP_UI_EVENT_KIND_APP &&
+	    e->evt_code == (uint32_t)APP_UI_EVENT_BROADCAST_PING) {
 		demo_ui_set_banner("About got broadcast Ping");
 		return false;
 	}
 
 	if (app_ui_event_is_lv_key(e))
-		return app_keys_default_handle(APP_UI_WIN_ID_ABOUT, e->key);
+		return app_ui_keys_default_handle(APP_UI_WIN_ID_ABOUT, e->key);
 
 	return false;
 }
@@ -131,5 +131,5 @@ static const app_ui_win_registry_ops_t s_ops = {
 
 void demo_win_about_register(void)
 {
-	(void)app_ui_win_register(APP_UI_WIN_ID_ABOUT, &s_ops);
+	(void)app_ui_win_registry_register(APP_UI_WIN_ID_ABOUT, &s_ops);
 }

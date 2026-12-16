@@ -10,9 +10,9 @@
 
 #include "lvgl/lvgl.h"
 
-#include "app_event/app_event.h"
-#include "app_keys/app_keys.h"
-#include "app_event/app_ui_evt_defs.h"
+#include "app_ui_event/app_ui_event.h"
+#include "app_ui_keys/app_ui_keys.h"
+#include "app_ui_event/app_ui_event_defs.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
 #include "app_ui_win_registry/app_ui_win_registry.h"
 
@@ -37,14 +37,14 @@ static void refresh_info(void)
 static void on_open_confirm(lv_event_t *e)
 {
 	(void)e;
-	(void)app_ui_manage_show_win(APP_UI_WIN_ID_CONFIRM, NULL);
+	(void)app_ui_win_manage_show_win(APP_UI_WIN_ID_CONFIRM, NULL);
 	demo_ui_set_banner("Pushed Confirm (Esc or jump back to Home)");
 }
 
 static void on_close_self(lv_event_t *e)
 {
 	(void)e;
-	(void)app_ui_manage_close_top_win_try_id(APP_UI_WIN_ID_SETTINGS);
+	(void)app_ui_win_manage_close_top_win_try_id(APP_UI_WIN_ID_SETTINGS);
 }
 
 static void on_post_top_down(lv_event_t *e)
@@ -52,12 +52,12 @@ static void on_post_top_down(lv_event_t *e)
 	app_ui_event_t ev;
 
 	(void)e;
-	ev.evt_kind = APP_UI_EVT_KIND_APP;
-	ev.evt_code = (uint32_t)APP_UI_EVT_STATUS_MSG;
+	ev.evt_kind = APP_UI_EVENT_KIND_APP;
+	ev.evt_code = (uint32_t)APP_UI_EVENT_STATUS_MSG;
 	ev.evt_param = (void *)"top_down reached Settings (if not eaten above)";
 	ev.key = 0;
 	ev.src = NULL;
-	(void)app_ui_manage_event_post_top_down(&ev);
+	(void)app_ui_win_manage_event_post_top_down(&ev);
 	demo_ui_set_banner("Posted STATUS_MSG via top_down");
 }
 
@@ -116,13 +116,13 @@ static bool settings_on_event(const app_ui_event_t *e)
 	if (e == NULL)
 		return false;
 
-	if (e->evt_kind == APP_UI_EVT_KIND_APP) {
-		if (e->evt_code == (uint32_t)APP_UI_EVT_BROADCAST_PING) {
+	if (e->evt_kind == APP_UI_EVENT_KIND_APP) {
+		if (e->evt_code == (uint32_t)APP_UI_EVENT_BROADCAST_PING) {
 			s_ping_count++;
 			refresh_info();
 			return false;
 		}
-		if (e->evt_code == (uint32_t)APP_UI_EVT_STATUS_MSG) {
+		if (e->evt_code == (uint32_t)APP_UI_EVENT_STATUS_MSG) {
 			demo_ui_set_banner(e->evt_param != NULL
 						  ? (const char *)e->evt_param
 						  : "STATUS_MSG@Settings");
@@ -131,7 +131,7 @@ static bool settings_on_event(const app_ui_event_t *e)
 	}
 
 	if (app_ui_event_is_lv_key(e))
-		return app_keys_default_handle(APP_UI_WIN_ID_SETTINGS, e->key);
+		return app_ui_keys_default_handle(APP_UI_WIN_ID_SETTINGS, e->key);
 
 	return false;
 }
@@ -149,5 +149,5 @@ static const app_ui_win_registry_ops_t s_ops = {
 
 void demo_win_settings_register(void)
 {
-	(void)app_ui_win_register(APP_UI_WIN_ID_SETTINGS, &s_ops);
+	(void)app_ui_win_registry_register(APP_UI_WIN_ID_SETTINGS, &s_ops);
 }

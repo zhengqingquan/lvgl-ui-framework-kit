@@ -22,10 +22,10 @@ static void demo_ui_refresh_stack_lbl(void)
 		return;
 
 	{
-		const char * top_name = app_ui_manage_get_top_win_name();
+		const char * top_name = app_ui_win_manage_get_top_win_name();
 
 		snprintf(buf, sizeof(buf), "Stack: %u top=%s",
-			 (unsigned)app_ui_manage_get_win_num(),
+			 (unsigned)app_ui_win_manage_get_win_num(),
 			 top_name != NULL ? top_name : "?");
 	}
 	lv_label_set_text(s_stack_lbl, buf);

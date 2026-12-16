@@ -1,6 +1,6 @@
 /**
  * @file demo_hal.c
- * @brief SDL 显示/指针 + 键盘边沿 → app_keys_feed
+ * @brief SDL 显示/指针 + 键盘边沿 → app_ui_keys_feed
  */
 
 #include "demo_hal.h"
@@ -13,7 +13,7 @@
 #include "lvgl/lvgl.h"
 #include "lv_drivers/sdl/sdl.h"
 
-#include "app_keys/app_keys.h"
+#include "app_ui_keys/app_ui_keys.h"
 
 static uint32_t s_last_key;
 static bool s_last_pressed;
@@ -26,7 +26,7 @@ static void demo_keypad_read(lv_indev_drv_t *drv, lv_indev_data_t *data)
 	if (data->state == LV_INDEV_STATE_PRESSED) {
 		if (!s_last_pressed || data->key != s_last_key) {
 			if (data->key != 0)
-				app_keys_feed(data->key);
+				app_ui_keys_feed(data->key);
 		}
 		s_last_pressed = true;
 		s_last_key = data->key;
@@ -35,7 +35,7 @@ static void demo_keypad_read(lv_indev_drv_t *drv, lv_indev_data_t *data)
 		s_last_key = 0;
 	}
 
-	/* 按键改由 app_keys → 窗口 on_event 处理，避免与 LVGL group 重复 */
+	/* 按键改由 app_ui_keys → 窗口 on_event 处理，避免与 LVGL group 重复 */
 	data->state = LV_INDEV_STATE_RELEASED;
 	data->key = 0;
 }

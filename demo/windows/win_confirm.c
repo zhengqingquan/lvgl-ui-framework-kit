@@ -8,9 +8,9 @@
 
 #include "lvgl/lvgl.h"
 
-#include "app_event/app_event.h"
-#include "app_keys/app_keys.h"
-#include "app_event/app_ui_evt_defs.h"
+#include "app_ui_event/app_ui_event.h"
+#include "app_ui_keys/app_ui_keys.h"
+#include "app_ui_event/app_ui_event_defs.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
 #include "app_ui_win_registry/app_ui_win_registry.h"
 
@@ -21,14 +21,14 @@ static lv_obj_t *s_stack_lbl;
 static void on_close_self(lv_event_t *e)
 {
 	(void)e;
-	(void)app_ui_manage_close_top_win();
+	(void)app_ui_win_manage_close_top_win();
 	demo_ui_set_banner("Confirm closed (close_top) -> Settings");
 }
 
 static void on_close_to_home(lv_event_t *e)
 {
 	(void)e;
-	app_ui_manage_close_win_until_top_is(APP_UI_WIN_ID_HOME);
+	app_ui_win_manage_close_win_until_top_is(APP_UI_WIN_ID_HOME);
 	demo_ui_set_banner("close_until_top_is(HOME): popped Settings+Confirm");
 }
 
@@ -88,20 +88,20 @@ static bool confirm_on_event(const app_ui_event_t *e)
 	if (e == NULL)
 		return false;
 
-	if (e->evt_kind == APP_UI_EVT_KIND_APP &&
-	    e->evt_code == (uint32_t)APP_UI_EVT_BROADCAST_PING) {
+	if (e->evt_kind == APP_UI_EVENT_KIND_APP &&
+	    e->evt_code == (uint32_t)APP_UI_EVENT_BROADCAST_PING) {
 		demo_ui_set_banner("Confirm got broadcast Ping");
 		return false;
 	}
 
-	if (e->evt_kind == APP_UI_EVT_KIND_APP &&
-	    e->evt_code == (uint32_t)APP_UI_EVT_STATUS_MSG) {
+	if (e->evt_kind == APP_UI_EVENT_KIND_APP &&
+	    e->evt_code == (uint32_t)APP_UI_EVENT_STATUS_MSG) {
 		demo_ui_set_banner("Confirm ate top_down STATUS_MSG");
 		return true;
 	}
 
 	if (app_ui_event_is_lv_key(e))
-		return app_keys_default_handle(APP_UI_WIN_ID_CONFIRM, e->key);
+		return app_ui_keys_default_handle(APP_UI_WIN_ID_CONFIRM, e->key);
 
 	return false;
 }
@@ -119,5 +119,5 @@ static const app_ui_win_registry_ops_t s_ops = {
 
 void demo_win_confirm_register(void)
 {
-	(void)app_ui_win_register(APP_UI_WIN_ID_CONFIRM, &s_ops);
+	(void)app_ui_win_registry_register(APP_UI_WIN_ID_CONFIRM, &s_ops);
 }

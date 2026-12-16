@@ -40,7 +40,7 @@ void app_ui_thread_post_get_drop_stats(app_ui_thread_post_drop_stats_t *out);
 void app_ui_thread_post_reset_drop_stats(void);
 
 /**
- * @brief 将回调入队，由主循环 app_ui_thread_process 执行
+ * @brief 将回调入队，由主循环 app_ui_thread_post_process 执行
  *
  * 任意线程可调；不触碰 LVGL。同 (cb, user_data) 已在队列中则合并为一次。
  *
@@ -68,7 +68,7 @@ int app_ui_thread_post_heap(app_ui_thread_cb_t cb, void *user_data);
  *
  * @return 本次执行的回调个数
  */
-unsigned app_ui_thread_process(void);
+unsigned app_ui_thread_post_process(void);
 
 #ifdef __cplusplus
 }

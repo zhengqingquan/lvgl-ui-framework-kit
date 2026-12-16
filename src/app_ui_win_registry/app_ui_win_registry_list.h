@@ -4,8 +4,8 @@
  * @brief 窗口层 ID 枚举（示例/占位；产品工程请替换为自己的窗口表）
  */
 
-#ifndef APP_APP_UI_WIN_REGISTRY_LIST_H
-#define APP_APP_UI_WIN_REGISTRY_LIST_H
+#ifndef APP_UI_WIN_REGISTRY_LIST_H
+#define APP_UI_WIN_REGISTRY_LIST_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,4 +23,4 @@ typedef enum app_ui_win_id app_ui_win_id_t;
 }
 #endif
 
-#endif /* APP_APP_UI_WIN_REGISTRY_LIST_H */
+#endif /* APP_UI_WIN_REGISTRY_LIST_H */

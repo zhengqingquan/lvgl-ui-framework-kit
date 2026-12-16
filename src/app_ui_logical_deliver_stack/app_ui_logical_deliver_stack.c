@@ -1,11 +1,11 @@
 /**
- * @file app_logical_deliver_stack.c
+ * @file app_ui_logical_deliver_stack.c
  *
  * @brief 逻辑投递链实现（win_id 栈 + 载荷比对，基于 jx_stack）
  */
 
 // 源文件对应的头文件
-#include "app_logical_deliver_stack/app_logical_deliver_stack.h"
+#include "app_ui_logical_deliver_stack/app_ui_logical_deliver_stack.h"
 
 // 第三方库头文件
 #include "lvgl/lvgl.h"
@@ -29,12 +29,12 @@ static bool logical_deliver_stack_ensure(void)
         return true;
     }
 
-    s_deliver_win_stack = stack_create((size_t)APP_LOGICAL_DELIVER_STACK_CAP,
+    s_deliver_win_stack = stack_create((size_t)APP_UI_LOGICAL_DELIVER_STACK_CAP,
                                        sizeof(app_ui_win_id_t));
     if (s_deliver_win_stack == NULL)
     {
         LV_LOG_WARN("logical deliver: stack_create failed cap=%u",
-                    (unsigned)APP_LOGICAL_DELIVER_STACK_CAP);
+                    (unsigned)APP_UI_LOGICAL_DELIVER_STACK_CAP);
         return false;
     }
 
@@ -105,7 +105,7 @@ static bool logical_deliver_chain_has_win(app_ui_win_id_t win_id)
     return false;
 }
 
-bool app_logical_deliver_stack_is_active(void)
+bool app_ui_logical_deliver_stack_is_active(void)
 {
     if (s_deliver_win_stack == NULL)
     {
@@ -115,7 +115,7 @@ bool app_logical_deliver_stack_is_active(void)
     return stack_depth(s_deliver_win_stack) > 0U;
 }
 
-bool app_logical_deliver_stack_enter(app_ui_win_id_t win_id, const app_ui_event_t * chain_root)
+bool app_ui_logical_deliver_stack_enter(app_ui_win_id_t win_id, const app_ui_event_t * chain_root)
 {
     if (win_id >= APP_UI_WIN_ID_COUNT)
     {
@@ -160,7 +160,7 @@ bool app_logical_deliver_stack_enter(app_ui_win_id_t win_id, const app_ui_event_
     return true;
 }
 
-void app_logical_deliver_stack_leave(void)
+void app_ui_logical_deliver_stack_leave(void)
 {
     if (s_deliver_win_stack == NULL || stack_is_empty(s_deliver_win_stack))
     {
@@ -175,7 +175,7 @@ void app_logical_deliver_stack_leave(void)
     }
 }
 
-bool app_logical_deliver_stack_should_drop_enqueue(bool route_revisits_chain,
+bool app_ui_logical_deliver_stack_should_drop_enqueue(bool route_revisits_chain,
                                                    app_ui_win_id_t target_win_id,
                                                    const app_ui_event_t * enqueue_ev)
 {

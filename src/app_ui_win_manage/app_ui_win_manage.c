@@ -18,10 +18,10 @@
 #include "lvgl/lvgl.h"
 
 // 项目其他头文件
-#include "app_event/app_event.h"
-#include "app_keys/app_keys.h"
+#include "app_ui_event/app_ui_event.h"
+#include "app_ui_keys/app_ui_keys.h"
 #include "app_ui_win_registry/app_ui_win_registry.h"
-#include "app_logical_deliver_stack/app_logical_deliver_stack.h"
+#include "app_ui_logical_deliver_stack/app_ui_logical_deliver_stack.h"
 #include "jx_queue.h"
 #include "jx_stack.h"
 
@@ -140,7 +140,7 @@ static bool win_manage_deliver_to_ops(const app_ui_win_registry_ops_t * o, const
     }
 
     win_id = win_manage_ops_to_win_id(o);
-    if (!app_logical_deliver_stack_enter(win_id, e))
+    if (!app_ui_logical_deliver_stack_enter(win_id, e))
     {
         LV_LOG_WARN("win manage event: logical deliver enter failed name=%s win_id=%u",
                     win_manage_ops_name(o), (unsigned)win_id);
@@ -149,7 +149,7 @@ static bool win_manage_deliver_to_ops(const app_ui_win_registry_ops_t * o, const
 
     handled = o->on_event(e);
 
-    app_logical_deliver_stack_leave();
+    app_ui_logical_deliver_stack_leave();
 
     return handled;
 }
@@ -281,7 +281,7 @@ static size_t s_nav_head;
 static size_t s_nav_count;
 static bool s_nav_processing;
 
-static app_ui_manage_drop_stats_t s_drop_stats;
+static app_ui_win_manage_drop_stats_t s_drop_stats;
 
 static bool win_manage_nav_enqueue(const app_ui_nav_req_t * req)
 {
@@ -316,7 +316,7 @@ static bool win_manage_show_win_apply(app_ui_win_id_t win_id, void * user_data)
         return false;
     }
 
-    if (app_ui_manage_win_is_top(win_id))
+    if (app_ui_win_manage_win_is_top(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already top",
                     (unsigned)win_id, win_manage_id_name(win_id));
@@ -330,7 +330,7 @@ static bool win_manage_show_win_apply(app_ui_win_id_t win_id, void * user_data)
         return false;
     }
 
-    if (app_ui_manage_win_is_open(win_id))
+    if (app_ui_win_manage_win_is_open(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already open, raising",
                     (unsigned)win_id, win_manage_id_name(win_id));
@@ -390,7 +390,7 @@ static bool win_manage_show_win_apply(app_ui_win_id_t win_id, void * user_data)
     }
 
     {
-        const char * top_name = app_ui_manage_get_top_win_name();
+        const char * top_name = app_ui_win_manage_get_top_win_name();
 
         LV_LOG_USER("win manage show: done depth=%u top=%s",
                     (unsigned)stack_depth(s_ui_layer_stack),
@@ -457,7 +457,7 @@ static bool win_manage_close_top_win_apply(void)
 
     (void)stack_pop(s_ui_layer_stack, &top_p);
 
-    app_keys_route_refocus();
+    app_ui_keys_route_refocus();
 
     LV_LOG_USER("win manage close top: done depth=%u top=%s",
                 (unsigned)stack_depth(s_ui_layer_stack), win_manage_ops_name(next_o));
@@ -467,7 +467,7 @@ static bool win_manage_close_top_win_apply(void)
 
 static bool win_manage_close_top_win_try_id_apply(app_ui_win_id_t win_id)
 {
-    if (!app_ui_manage_win_is_top(win_id))
+    if (!app_ui_win_manage_win_is_top(win_id))
     {
         LV_LOG_WARN("win manage close try_id: win_id=%u not top", (unsigned)win_id);
         return false;
@@ -488,9 +488,9 @@ static void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id)
 
     LV_LOG_USER("win manage close until: win_id=%u name=%s depth=%u",
                 (unsigned)win_id, win_manage_id_name(win_id),
-                (unsigned)app_ui_manage_get_win_num());
+                (unsigned)app_ui_win_manage_get_win_num());
 
-    while (app_ui_manage_get_win_num() > 1U && get_top_win_ops() != ops)
+    while (app_ui_win_manage_get_win_num() > 1U && get_top_win_ops() != ops)
     {
         if (!win_manage_close_top_win_apply())
         {
@@ -500,10 +500,10 @@ static void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id)
 
     LV_LOG_USER("win manage close until: done win_id=%u name=%s depth=%u",
                 (unsigned)win_id, win_manage_id_name(win_id),
-                (unsigned)app_ui_manage_get_win_num());
+                (unsigned)app_ui_win_manage_get_win_num());
 }
 
-bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
+bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, void * user_data)
 {
     app_ui_nav_req_t req;
 
@@ -513,7 +513,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
         return false;
     }
 
-    if (app_ui_manage_win_is_top(win_id))
+    if (app_ui_win_manage_win_is_top(win_id))
     {
         LV_LOG_USER("win manage show: win_id=%u name=%s already top",
                     (unsigned)win_id, win_manage_id_name(win_id));
@@ -526,7 +526,7 @@ bool app_ui_manage_show_win(app_ui_win_id_t win_id, void * user_data)
     return win_manage_nav_enqueue(&req);
 }
 
-bool app_ui_manage_close_top_win(void)
+bool app_ui_win_manage_close_top_win(void)
 {
     app_ui_nav_req_t req;
 
@@ -543,11 +543,11 @@ bool app_ui_manage_close_top_win(void)
     return win_manage_nav_enqueue(&req);
 }
 
-bool app_ui_manage_close_top_win_try_id(app_ui_win_id_t win_id)
+bool app_ui_win_manage_close_top_win_try_id(app_ui_win_id_t win_id)
 {
     app_ui_nav_req_t req;
 
-    if (!app_ui_manage_win_is_top(win_id))
+    if (!app_ui_win_manage_win_is_top(win_id))
     {
         LV_LOG_WARN("win manage close try_id: win_id=%u not top", (unsigned)win_id);
         return false;
@@ -559,7 +559,7 @@ bool app_ui_manage_close_top_win_try_id(app_ui_win_id_t win_id)
     return win_manage_nav_enqueue(&req);
 }
 
-void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id)
+void app_ui_win_manage_close_win_until_top_is(app_ui_win_id_t win_id)
 {
     app_ui_nav_req_t req;
 
@@ -575,7 +575,7 @@ void app_ui_manage_close_win_until_top_is(app_ui_win_id_t win_id)
     (void)win_manage_nav_enqueue(&req);
 }
 
-void app_ui_manage_nav_process(void)
+void app_ui_win_manage_nav_process(void)
 {
     if (s_nav_processing)
     {
@@ -620,17 +620,17 @@ void app_ui_manage_nav_process(void)
     s_nav_processing = false;
 }
 
-size_t app_ui_manage_get_win_num(void)
+size_t app_ui_win_manage_get_win_num(void)
 {
     return stack_depth(s_ui_layer_stack);
 }
 
-app_ui_win_id_t app_ui_manage_get_top_win_id(void)
+app_ui_win_id_t app_ui_win_manage_get_top_win_id(void)
 {
     return win_manage_ops_to_win_id(get_top_win_ops());
 }
 
-app_ui_win_id_t app_ui_manage_get_win_id_at(size_t index_from_bottom)
+app_ui_win_id_t app_ui_win_manage_get_win_id_at(size_t index_from_bottom)
 {
     void * raw;
 
@@ -647,12 +647,12 @@ app_ui_win_id_t app_ui_manage_get_win_id_at(size_t index_from_bottom)
     return win_manage_ops_to_win_id((const app_ui_win_registry_ops_t *)raw);
 }
 
-const char * app_ui_manage_get_top_win_name(void)
+const char * app_ui_win_manage_get_top_win_name(void)
 {
     return app_ui_win_registry_ops_get_name(get_top_win_ops());
 }
 
-const char * app_ui_manage_get_win_name_at(size_t index_from_bottom)
+const char * app_ui_win_manage_get_win_name_at(size_t index_from_bottom)
 {
     void * raw;
 
@@ -669,14 +669,14 @@ const char * app_ui_manage_get_win_name_at(size_t index_from_bottom)
     return app_ui_win_registry_ops_get_name((const app_ui_win_registry_ops_t *)raw);
 }
 
-bool app_ui_manage_win_is_top(app_ui_win_id_t win_id)
+bool app_ui_win_manage_win_is_top(app_ui_win_id_t win_id)
 {
     const app_ui_win_registry_ops_t * ops = app_ui_win_registry_find_ops_by_id(win_id);
 
     return ops != NULL && get_top_win_ops() == ops;
 }
 
-bool app_ui_manage_win_is_open(app_ui_win_id_t win_id)
+bool app_ui_win_manage_win_is_open(app_ui_win_id_t win_id)
 {
     const app_ui_win_registry_ops_t * const target = app_ui_win_registry_find_ops_by_id(win_id);
 
@@ -688,7 +688,7 @@ bool app_ui_manage_win_is_open(app_ui_win_id_t win_id)
     return win_manage_find_stack_index_for_ops(target) != (size_t)-1;
 }
 
-void app_ui_manage_create_roots_win(void)
+void app_ui_win_manage_create_roots_win(void)
 {
     for (unsigned i = 0; i < (unsigned)APP_UI_WIN_ID_COUNT; ++i)
     {
@@ -922,7 +922,7 @@ static bool win_manage_evt_queue_ensure(void)
         return true;
     }
 
-    return app_ui_manage_event_init();
+    return app_ui_win_manage_event_init();
 }
 
 /**
@@ -974,7 +974,7 @@ static bool win_manage_evt_enqueue_msg(const win_manage_evt_msg_t * msg_in)
             (msg_in->kind == WIN_MANAGE_EVT_TOP_DOWN || msg_in->kind == WIN_MANAGE_EVT_BROADCAST);
         app_ui_win_id_t target = win_manage_evt_enqueue_target_win_id(msg_in);
 
-        if (app_logical_deliver_stack_should_drop_enqueue(route_revisits_chain, target, &msg_in->ev))
+        if (app_ui_logical_deliver_stack_should_drop_enqueue(route_revisits_chain, target, &msg_in->ev))
         {
             s_drop_stats.event_ring_dedup++;
             LV_LOG_WARN("win manage event: enqueue drop dedup route=%s kind=%u code=0x%x target_win_id=%u",
@@ -1010,7 +1010,7 @@ static bool win_manage_evt_enqueue_msg(const win_manage_evt_msg_t * msg_in)
     return ok;
 }
 
-bool app_ui_manage_event_init(void)
+bool app_ui_win_manage_event_init(void)
 {
     if (s_evt_queue != NULL)
     {
@@ -1034,12 +1034,12 @@ bool app_ui_manage_event_init(void)
         return false;
     }
 
-    app_ui_manage_reset_drop_stats();
+    app_ui_win_manage_reset_drop_stats();
     LV_LOG_USER("win manage event queue init cap=%u", (unsigned)APP_UI_EVENT_QUEUE_CAP);
     return true;
 }
 
-void app_ui_manage_get_drop_stats(app_ui_manage_drop_stats_t * out)
+void app_ui_win_manage_get_drop_stats(app_ui_win_manage_drop_stats_t * out)
 {
     if (out == NULL)
     {
@@ -1049,14 +1049,14 @@ void app_ui_manage_get_drop_stats(app_ui_manage_drop_stats_t * out)
     *out = s_drop_stats;
 }
 
-void app_ui_manage_reset_drop_stats(void)
+void app_ui_win_manage_reset_drop_stats(void)
 {
     s_drop_stats.event_queue_full = 0U;
     s_drop_stats.event_ring_dedup = 0U;
     s_drop_stats.nav_queue_full = 0U;
 }
 
-void app_ui_manage_event_deinit(void)
+void app_ui_win_manage_event_deinit(void)
 {
     if (s_evt_queue == NULL)
     {
@@ -1113,7 +1113,7 @@ static void win_manage_evt_dispatch_by_kind(const win_manage_evt_msg_t * msg)
     }
 }
 
-uint32_t app_ui_manage_event_process(uint32_t max_count)
+uint32_t app_ui_win_manage_event_process(uint32_t max_count)
 {
     size_t batch;
     size_t i;
@@ -1209,7 +1209,7 @@ static bool win_manage_evt_run_top_down(const app_ui_event_t * e, app_ui_win_id_
     return false;
 }
 
-bool app_ui_manage_event_post_top_down(const app_ui_event_t * e)
+bool app_ui_win_manage_event_post_top_down(const app_ui_event_t * e)
 {
     win_manage_evt_msg_t msg;
 
@@ -1250,7 +1250,7 @@ static bool win_manage_evt_run_top(const app_ui_event_t * e, app_ui_win_id_t win
     return false;
 }
 
-bool app_ui_manage_event_post_top(const app_ui_event_t * e)
+bool app_ui_win_manage_event_post_top(const app_ui_event_t * e)
 {
     win_manage_evt_msg_t msg;
 
@@ -1315,7 +1315,7 @@ static bool win_manage_evt_run_win(const app_ui_event_t * e, app_ui_win_id_t win
     return false;
 }
 
-bool app_ui_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event_t * e)
+bool app_ui_win_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event_t * e)
 {
     win_manage_evt_msg_t msg;
 
@@ -1368,7 +1368,7 @@ static bool win_manage_evt_run_broadcast_all(const app_ui_event_t * e, app_ui_wi
     return any_handled;
 }
 
-bool app_ui_manage_event_post_broadcast_all(const app_ui_event_t * e)
+bool app_ui_win_manage_event_post_broadcast_all(const app_ui_event_t * e)
 {
     win_manage_evt_msg_t msg;
 

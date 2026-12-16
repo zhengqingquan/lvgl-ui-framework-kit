@@ -3,8 +3,8 @@
  * @brief Demo 窗口层 ID（覆盖 kit 示例表）
  */
 
-#ifndef APP_APP_UI_WIN_REGISTRY_LIST_H
-#define APP_APP_UI_WIN_REGISTRY_LIST_H
+#ifndef APP_UI_WIN_REGISTRY_LIST_H
+#define APP_UI_WIN_REGISTRY_LIST_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,4 +24,4 @@ typedef enum app_ui_win_id app_ui_win_id_t;
 }
 #endif
 
-#endif /* APP_APP_UI_WIN_REGISTRY_LIST_H */
+#endif /* APP_UI_WIN_REGISTRY_LIST_H */

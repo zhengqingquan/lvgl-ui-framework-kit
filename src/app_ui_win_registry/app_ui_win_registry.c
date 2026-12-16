@@ -26,7 +26,7 @@ void app_ui_win_registry_reset(void)
 	}
 }
 
-bool app_ui_win_register(app_ui_win_id_t win_id, const app_ui_win_registry_ops_t * ops)
+bool app_ui_win_registry_register(app_ui_win_id_t win_id, const app_ui_win_registry_ops_t * ops)
 {
 	if (ops == NULL) {
 		LV_LOG_WARN("win register failed: ops is NULL");

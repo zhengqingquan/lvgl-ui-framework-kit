@@ -22,7 +22,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 #
 # ON（默认）：安装/IDE 源列表含示例枚举头
 # OFF：从本库源列表排除该头；宿主须提供同名头（include 抢先）并自行
-#      调用 app_ui_win_register(id, ops)
+#      调用 app_ui_win_registry_register(id, ops)
 # -----------------------------------------------------------------------------
 option(LVGL_UI_FW_USE_EXAMPLE_PORT
     "Include example window ID header (app_ui_win_registry_list.h)" ON)
@@ -48,7 +48,7 @@ endif()
 add_library(lvgl_ui_framework_kit STATIC ${LVGL_UI_FW_SOURCES})
 
 # PUBLIC include：
-#   src/              → #include "app_event/app_event.h" 等
+#   src/              → #include "app_ui_event/app_ui_event.h" 等
 #   deps/jx_queue|stack → #include "jx_queue.h" / "jx_stack.h"
 target_include_directories(lvgl_ui_framework_kit
     PUBLIC

@@ -7,9 +7,9 @@
 | 模块 | 说明 |
 |------|------|
 | `app_ui_win_registry` / `app_ui_win_manage` | 窗口登记（`register(id, ops)`）+ 层栈（show / raise / close） |
-| `app_event` + `app_ui_evt_defs` | 统一事件载荷与自定义事件码基址 |
-| `app_keys` | 逻辑按键白名单 → 投递栈顶 `on_event` |
-| `app_logical_deliver_stack` | 同步投递链环路检测 |
+| `app_ui_event` + `app_ui_event_defs` | 统一事件载荷与自定义事件码基址 |
+| `app_ui_keys` | 逻辑按键白名单 → 投递栈顶 `on_event` |
+| `app_ui_logical_deliver_stack` | 同步投递链环路检测 |
 | `app_ui_thread_post` | 跨线程回调入队，主线程 `process` |
 | `jx_queue` / `jx_stack` | 定长队列与栈 |
 
@@ -18,27 +18,27 @@
 按功能分目录，`.c` / `.h` 成对存放：
 
 ```
-src/app_event/                 # 事件载荷 + 自定义事件码
+src/app_ui_event/              # 事件载荷 + 自定义事件码
 src/app_ui_win_manage/         # 窗口层栈与事件 FIFO
 src/app_ui_win_registry/       # 窗口登记（含示例 ID 头，可替换）
-src/app_keys/                  # 逻辑按键路由
-src/app_logical_deliver_stack/ # 同步投递环检测
+src/app_ui_keys/               # 逻辑按键路由
+src/app_ui_logical_deliver_stack/ # 同步投递环检测
 src/app_ui_thread_post/        # 跨线程 UI 回调队列
 deps/jx_queue/                 # 定长队列
 deps/jx_stack/                 # 定长栈
 demo/                          # PC 能力演示（可选）
 ```
 
-对外头文件形如 `#include "app_event/app_event.h"`。
+对外头文件形如 `#include "app_ui_event/app_ui_event.h"`。
 
 ## 接入
 
 1. 宿主提供 **LVGL**（`#include "lvgl/lvgl.h"` 可解析）。
 2. 提供自有 `app_ui_win_registry_list.h`（窗口 ID 枚举；可关示例 port 后用 include 覆盖）。
-3. 各窗实现 `ops`，启动时显式 `app_ui_win_register(id, &ops)`（同 id 重复登记失败）；再 `app_ui_manage_create_roots_win()`。
-4. 在 `app_event/app_ui_evt_defs.h` 中从 `APP_UI_EVT_USER_BASE` 追加业务事件码。
-5. 主循环定期调用 `app_ui_manage_event_process()` 与 `app_ui_thread_process()`。
-6. 输入源调用 `app_keys_feed(lv_key)`。
+3. 各窗实现 `ops`，启动时显式 `app_ui_win_registry_register(id, &ops)`（同 id 重复登记失败）；再 `app_ui_win_manage_create_roots_win()`。
+4. 在 `app_ui_event/app_ui_event_defs.h` 中从 `APP_UI_EVENT_USER_BASE` 追加业务事件码。
+5. 主循环定期调用 `app_ui_win_manage_event_process()` 与 `app_ui_thread_post_process()`。
+6. 输入源调用 `app_ui_keys_feed(lv_key)`。
 
 ## 构建
 

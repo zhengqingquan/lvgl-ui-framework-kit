@@ -11,7 +11,7 @@
 
 #include "lvgl/lvgl.h"
 
-#include "app_keys/app_keys.h"
+#include "app_ui_keys/app_ui_keys.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
 #include "app_ui_thread_post/app_ui_thread_post.h"
 
@@ -27,27 +27,27 @@ int main(int argc, char **argv)
 	lv_init();
 	demo_hal_init();
 
-	if (!app_ui_manage_event_init()) {
+	if (!app_ui_win_manage_event_init()) {
 		fprintf(stderr, "[demo] event_init failed\n");
 		return 1;
 	}
-	app_keys_init();
+	app_ui_keys_init();
 	demo_wins_register_all();
-	app_ui_manage_create_roots_win();
+	app_ui_win_manage_create_roots_win();
 
 	demo_worker_start();
 	fprintf(stderr, "[demo] running — close window or Ctrl+C to quit\n");
 
 	for (;;) {
-		(void)app_ui_thread_process();
-		(void)app_ui_manage_event_process(0);
+		(void)app_ui_thread_post_process();
+		(void)app_ui_win_manage_event_process(0);
 		lv_timer_handler();
 		/* CLICKED 内只入队；离开 timer 后再 destroy / lv_scr_load */
-		app_ui_manage_nav_process();
+		app_ui_win_manage_nav_process();
 		usleep(5 * 1000);
 	}
 
 	demo_worker_stop();
-	app_ui_manage_event_deinit();
+	app_ui_win_manage_event_deinit();
 	return 0;
 }

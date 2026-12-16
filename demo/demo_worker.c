@@ -12,8 +12,8 @@
 
 #include <pthread.h>
 
-#include "app_event/app_event.h"
-#include "app_event/app_ui_evt_defs.h"
+#include "app_ui_event/app_ui_event.h"
+#include "app_ui_event/app_ui_event_defs.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
 #include "app_ui_thread_post/app_ui_thread_post.h"
 
@@ -26,14 +26,14 @@ static void worker_on_ui(void *user_data)
 	app_ui_event_t ev;
 	unsigned n = (unsigned)(uintptr_t)user_data;
 
-	ev.evt_kind = APP_UI_EVT_KIND_APP;
-	ev.evt_code = (uint32_t)APP_UI_EVT_WORKER_TICK;
+	ev.evt_kind = APP_UI_EVENT_KIND_APP;
+	ev.evt_code = (uint32_t)APP_UI_EVENT_WORKER_TICK;
 	ev.evt_param = (void *)(uintptr_t)n;
 	ev.key = 0;
 	ev.src = NULL;
 
 	/* 广播：Home/About 等打开层都能刷新计数 */
-	(void)app_ui_manage_event_post_broadcast_all(&ev);
+	(void)app_ui_win_manage_event_post_broadcast_all(&ev);
 }
 
 static void *worker_main(void *arg)

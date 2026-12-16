@@ -99,7 +99,7 @@ void app_ui_thread_post_reset_drop_stats(void)
 	pthread_mutex_unlock(&s_mu);
 }
 
-unsigned app_ui_thread_process(void)
+unsigned app_ui_thread_post_process(void)
 {
 	unsigned n = 0;
 	app_ui_thread_post_item_t item;
