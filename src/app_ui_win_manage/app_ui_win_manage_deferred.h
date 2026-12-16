@@ -10,6 +10,7 @@
 // 标准库
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 // 项目其他头文件
 #include "app_ui_win_registry/app_ui_win_registry_list.h"
@@ -89,6 +90,22 @@ void app_ui_win_manage_close_win_until_top_is(app_ui_win_id_t win_id);
  * 避免在 LV_EVENT_CLICKED 等同栈路径里 destroy 活动屏再 lv_scr_load。
  */
 void app_ui_win_manage_deferred_process(void);
+
+/**
+ * @brief 窗口界面变更队列因已满拒收的累计次数
+ *
+ * 队列未创建时为 0；计数自然回绕为 uint32_t。亦汇总进 drop_stats.deferred_queue_full。
+ *
+ * @return 溢出次数
+ */
+uint32_t app_ui_win_manage_deferred_get_overflow_count(void);
+
+/**
+ * @brief 将窗口界面变更队列溢出次数清零
+ *
+ * 不清空队列中待处理请求；亦由 reset_drop_stats 一并清零。
+ */
+void app_ui_win_manage_deferred_reset_overflow_count(void);
 
 #ifdef __cplusplus
 }

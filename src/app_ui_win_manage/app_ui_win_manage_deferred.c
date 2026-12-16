@@ -45,7 +45,6 @@ typedef struct
     void* release_user_data; /**< SHOW：传给 release_fn */
 } app_ui_deferred_req_t;
 
-/* 层栈 apply：定义在 app_ui_win_manage.c */
 bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
                                size_t open_args_len,
                                app_ui_win_open_args_release_fn release_fn,
@@ -111,24 +110,6 @@ static bool win_manage_deferred_enqueue(const app_ui_deferred_req_t* req)
     }
 
     return true;
-}
-
-/**
- * @brief 窗口界面变更队列溢出次数（供 drop_stats 汇总）
- *
- * @return jx_queue 溢出计数
- */
-uint32_t win_manage_deferred_get_overflow_count(void)
-{
-    return jx_queue_get_overflow_count(s_deferred_queue);
-}
-
-/**
- * @brief 清零窗口界面变更队列溢出次数
- */
-void win_manage_deferred_reset_overflow_count(void)
-{
-    jx_queue_reset_overflow_count(s_deferred_queue);
 }
 
 /**
@@ -293,4 +274,14 @@ void app_ui_win_manage_deferred_process(void)
     }
 
     s_deferred_processing = false;
+}
+
+uint32_t app_ui_win_manage_deferred_get_overflow_count(void)
+{
+    return jx_queue_get_overflow_count(s_deferred_queue);
+}
+
+void app_ui_win_manage_deferred_reset_overflow_count(void)
+{
+    jx_queue_reset_overflow_count(s_deferred_queue);
 }

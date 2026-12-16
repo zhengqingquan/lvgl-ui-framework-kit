@@ -56,10 +56,6 @@ typedef struct win_manage_evt_msg
     app_ui_win_id_t win_id; /**< WIN 路由时的目标 ID */
 } win_manage_evt_msg_t;
 
-/* deferred.c：窗口界面变更队列溢出（jx_queue） */
-uint32_t win_manage_deferred_get_overflow_count(void);
-void win_manage_deferred_reset_overflow_count(void);
-
 static jx_queue_t* s_evt_queue;
 static uint32_t s_event_ring_dedup; /**< 环检测丢弃累计（非队列溢出） */
 
@@ -374,14 +370,14 @@ void app_ui_win_manage_get_drop_stats(app_ui_win_manage_drop_stats_t* out)
 
     out->event_queue_full = jx_queue_get_overflow_count(s_evt_queue);
     out->event_ring_dedup = s_event_ring_dedup;
-    out->deferred_queue_full = win_manage_deferred_get_overflow_count();
+    out->deferred_queue_full = app_ui_win_manage_deferred_get_overflow_count();
 }
 
 void app_ui_win_manage_reset_drop_stats(void)
 {
     jx_queue_reset_overflow_count(s_evt_queue);
     s_event_ring_dedup = 0U;
-    win_manage_deferred_reset_overflow_count();
+    app_ui_win_manage_deferred_reset_overflow_count();
 }
 
 void app_ui_win_manage_event_deinit(void)
