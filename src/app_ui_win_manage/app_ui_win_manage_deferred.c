@@ -33,7 +33,7 @@ typedef enum
 } app_ui_deferred_op_t;
 
 /**
- * @brief 推迟改栈请求（SHOW 时内嵌打开参数副本）
+ * @brief 推迟改栈请求（SHOW 时内嵌打开参数副本与释放回调）
  */
 typedef struct
 {
@@ -41,11 +41,15 @@ typedef struct
     app_ui_win_id_t win_id; /**< 目标窗口 ID */
     uint8_t open_args_len; /**< SHOW：拷贝长度；其余 op 为 0 */
     uint8_t open_args[APP_UI_WIN_OPEN_ARGS_MAX]; /**< SHOW：打开参数副本 */
+    app_ui_win_open_args_release_fn release_fn; /**< SHOW：当次深层释放；可为 NULL */
+    void* release_user_data; /**< SHOW：传给 release_fn */
 } app_ui_deferred_req_t;
 
 /* 层栈 apply：定义在 app_ui_win_manage.c */
 bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
-                               size_t open_args_len);
+                               size_t open_args_len,
+                               app_ui_win_open_args_release_fn release_fn,
+                               void* release_user_data);
 bool win_manage_close_top_win_apply(void);
 bool win_manage_close_top_win_try_id_apply(app_ui_win_id_t win_id);
 void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id);
@@ -143,7 +147,9 @@ static void deferred_req_init_no_args(app_ui_deferred_req_t* req, app_ui_deferre
 }
 
 bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, const void* open_args,
-                                size_t open_args_len)
+                                size_t open_args_len,
+                                app_ui_win_open_args_release_fn release_fn,
+                                void* release_user_data)
 {
     app_ui_deferred_req_t req;
 
@@ -173,15 +179,6 @@ bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, const void* open_args,
         return false;
     }
 
-    if (app_ui_win_manage_win_is_top(win_id))
-    {
-        const char* name = app_ui_win_manage_get_top_win_name();
-
-        LV_LOG_USER("win manage show: win_id=%u name=%s already top", (unsigned)win_id,
-                    name != NULL ? name : "?");
-        return true;
-    }
-
     memset(&req, 0, sizeof(req));
     req.op = APP_UI_DEFERRED_SHOW;
     req.win_id = win_id;
@@ -190,6 +187,8 @@ bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, const void* open_args,
     {
         memcpy(req.open_args, open_args, open_args_len);
     }
+    req.release_fn = release_fn;
+    req.release_user_data = release_user_data;
 
     return win_manage_deferred_enqueue(&req);
 }
@@ -275,7 +274,8 @@ void app_ui_win_manage_deferred_process(void)
         {
             case APP_UI_DEFERRED_SHOW:
                 (void)win_manage_show_win_apply(req.win_id, args_ptr,
-                                                (size_t)req.open_args_len);
+                                                (size_t)req.open_args_len, req.release_fn,
+                                                req.release_user_data);
                 break;
             case APP_UI_DEFERRED_CLOSE_TOP:
                 (void)win_manage_close_top_win_apply();

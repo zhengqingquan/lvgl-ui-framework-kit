@@ -37,7 +37,7 @@ static void refresh_info(void)
 static void on_open_confirm(lv_event_t* e)
 {
     (void)e;
-    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_CONFIRM, NULL, 0);
+    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_CONFIRM, NULL, 0, NULL, NULL);
     demo_ui_set_banner("Pushed Confirm (Esc or jump back to Home)");
 }
 

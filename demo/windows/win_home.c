@@ -27,14 +27,14 @@ static unsigned s_worker_seen;
 static void on_open_settings(lv_event_t* e)
 {
     (void)e;
-    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_SETTINGS, NULL, 0);
+    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_SETTINGS, NULL, 0, NULL, NULL);
     demo_ui_set_banner("Opened Settings (show/on_create/on_activate)");
 }
 
 static void on_open_about(lv_event_t* e)
 {
     (void)e;
-    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_ABOUT, NULL, 0);
+    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_ABOUT, NULL, 0, NULL, NULL);
     demo_ui_set_banner("Opened About");
 }
 

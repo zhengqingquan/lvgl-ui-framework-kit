@@ -34,7 +34,7 @@ int main(int argc, char** argv)
     }
     app_ui_keys_init();
     demo_wins_register_all();
-    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_HOME, NULL, 0);
+    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_HOME, NULL, 0, NULL, NULL);
     app_ui_win_manage_deferred_process(); /* 主循环前立刻建栈底 */
 
     demo_worker_start();
