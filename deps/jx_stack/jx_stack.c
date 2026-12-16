@@ -22,12 +22,14 @@
 /**
  * @brief 栈结构体定义（不透明类型，对外部隐藏实现细节）
  */
-struct stack {
-    void * data; /**< 栈数据存储区的指针（动态分配的数组） */
+struct stack
+{
+    void* data; /**< 栈数据存储区的指针（动态分配的数组） */
     size_t depth; /**< 当前栈中的元素个数（栈深度） */
     size_t capacity; /**< 栈的最大容量（最多可存储元素个数） */
     size_t elem_size; /**< 每个元素的大小（字节数） */
     bool is_buffer_owner; /**< 是否拥有数据缓冲区所有权（决定销毁时是否释放） */
+    uint32_t overflow_count; /**< push 因已满拒收的累计次数 */
 };
 
 /**
@@ -40,9 +42,9 @@ struct stack {
  *
  * @note 此函数不进行边界检查，调用前需确保参数有效
  */
-static unsigned char * stack_elem_ptr(stack_t * stack, size_t index)
+static unsigned char* stack_elem_ptr(stack_t* stack, size_t index)
 {
-    return (unsigned char *)stack->data + index * stack->elem_size;
+    return (unsigned char*)stack->data + index * stack->elem_size;
 }
 
 /**
@@ -55,19 +57,19 @@ static unsigned char * stack_elem_ptr(stack_t * stack, size_t index)
  *
  * @note 此函数不进行边界检查，调用前需确保参数有效
  */
-static const unsigned char * stack_elem_ptr_const(const stack_t * stack, size_t index)
+static const unsigned char* stack_elem_ptr_const(const stack_t* stack, size_t index)
 {
-    return (const unsigned char *)stack->data + index * stack->elem_size;
+    return (const unsigned char*)stack->data + index * stack->elem_size;
 }
 
-const char * jx_stack_version(void)
+const char* jx_stack_version(void)
 {
     return JX_STACK_VERSION_STRING;
 }
 
-stack_t * stack_create(size_t capacity, size_t elem_size)
+stack_t* stack_create(size_t capacity, size_t elem_size)
 {
-    stack_t * stack;
+    stack_t* stack;
     size_t nbytes;
 
     // 元素大小不能为0
@@ -77,7 +79,7 @@ stack_t * stack_create(size_t capacity, size_t elem_size)
     }
 
     // 分配栈结构体内存
-    stack = (stack_t *)malloc(sizeof(stack_t));
+    stack = (stack_t*)malloc(sizeof(stack_t));
     if (stack == NULL)
     {
         return NULL;
@@ -115,7 +117,7 @@ stack_t * stack_create(size_t capacity, size_t elem_size)
     return stack;
 }
 
-void stack_destroy(stack_t * stack)
+void stack_destroy(stack_t* stack)
 {
     if (stack == NULL)
     {
@@ -132,7 +134,7 @@ void stack_destroy(stack_t * stack)
     free(stack);
 }
 
-void stack_reset(stack_t * stack)
+void stack_reset(stack_t* stack)
 {
     if (stack != NULL)
     {
@@ -140,12 +142,12 @@ void stack_reset(stack_t * stack)
     }
 }
 
-bool stack_is_empty(const stack_t * stack)
+bool stack_is_empty(const stack_t* stack)
 {
     return stack == NULL || stack->data == NULL || stack->depth == 0U;
 }
 
-size_t stack_depth(const stack_t * stack)
+size_t stack_depth(const stack_t* stack)
 {
     if (stack == NULL || stack->data == NULL)
     {
@@ -154,7 +156,7 @@ size_t stack_depth(const stack_t * stack)
     return stack->depth;
 }
 
-bool stack_is_full(const stack_t * stack)
+bool stack_is_full(const stack_t* stack)
 {
     if (stack == NULL || stack->data == NULL)
     {
@@ -163,32 +165,38 @@ bool stack_is_full(const stack_t * stack)
     return stack->depth >= stack->capacity;
 }
 
-bool stack_peek(const stack_t * stack, void ** item)
+bool stack_peek(const stack_t* stack, void** item)
 {
     if (stack == NULL || stack->data == NULL || stack->depth == 0U || item == NULL)
     {
         return false;
     }
-    memcpy((void *)item, stack_elem_ptr_const(stack, stack->depth - 1U), stack->elem_size);
+    memcpy((void*)item, stack_elem_ptr_const(stack, stack->depth - 1U), stack->elem_size);
     return true;
 }
 
-bool stack_lookup(const stack_t * stack, size_t index, void ** item)
+bool stack_lookup(const stack_t* stack, size_t index, void** item)
 {
     if (stack == NULL || stack->data == NULL || item == NULL || index >= stack->depth)
     {
         return false;
     }
-    memcpy((void *)item, stack_elem_ptr_const(stack, index), stack->elem_size);
+    memcpy((void*)item, stack_elem_ptr_const(stack, index), stack->elem_size);
     return true;
 }
 
-bool stack_push(stack_t * stack, const void * item)
+bool stack_push(stack_t* stack, const void* item)
 {
-    unsigned char * dst;
+    unsigned char* dst;
 
-    if (stack == NULL || stack->data == NULL || item == NULL || stack_is_full(stack))
+    if (stack == NULL || stack->data == NULL || item == NULL)
     {
+        return false;
+    }
+
+    if (stack_is_full(stack))
+    {
+        ++stack->overflow_count;
         return false;
     }
 
@@ -198,7 +206,7 @@ bool stack_push(stack_t * stack, const void * item)
     return true;
 }
 
-bool stack_pop(stack_t * stack, void ** item)
+bool stack_pop(stack_t* stack, void** item)
 {
     if (stack == NULL || stack->data == NULL || stack->depth == 0U)
     {
@@ -208,16 +216,16 @@ bool stack_pop(stack_t * stack, void ** item)
     --stack->depth;
     if (item != NULL)
     {
-        memcpy((void *)item, stack_elem_ptr_const(stack, stack->depth), stack->elem_size);
+        memcpy((void*)item, stack_elem_ptr_const(stack, stack->depth), stack->elem_size);
     }
     return true;
 }
 
-bool stack_move_to_top(stack_t * stack, size_t index)
+bool stack_move_to_top(stack_t* stack, size_t index)
 {
     size_t d;
     size_t es;
-    unsigned char * base;
+    unsigned char* base;
 
     if (stack == NULL || stack->data == NULL)
     {
@@ -247,4 +255,21 @@ bool stack_move_to_top(stack_t * stack, size_t index)
     }
 
     return true;
+}
+
+uint32_t stack_get_overflow_count(const stack_t* stack)
+{
+    if (stack == NULL)
+    {
+        return 0U;
+    }
+    return stack->overflow_count;
+}
+
+void stack_reset_overflow_count(stack_t* stack)
+{
+    if (stack != NULL)
+    {
+        stack->overflow_count = 0U;
+    }
 }
