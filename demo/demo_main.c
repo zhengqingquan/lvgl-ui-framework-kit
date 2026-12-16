@@ -13,7 +13,7 @@
 
 #include "app_ui_keys/app_ui_keys.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
-#include "app_ui_thread_post/app_ui_thread_post.h"
+#include "app_ui_thread_schedule/app_ui_thread_schedule.h"
 
 #include "demo_hal.h"
 #include "demo_worker.h"
@@ -42,7 +42,7 @@ int main(int argc, char** argv)
 
     for (;;)
     {
-        (void)app_ui_thread_post_process();
+        (void)app_ui_thread_schedule_process();
         (void)app_ui_win_manage_event_process(0);
         lv_timer_handler();
         /* CLICKED 内只入队；离开 timer 后再 destroy / lv_scr_load */

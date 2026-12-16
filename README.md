@@ -10,7 +10,7 @@
 | `app_ui_event` + `app_ui_event_defs` | 统一事件载荷与自定义事件码基址 |
 | `app_ui_keys` | 逻辑按键白名单 → 投递栈顶 `on_event` |
 | `app_ui_logical_deliver_stack` | 同步投递链环路检测 |
-| `app_ui_thread_post` | 跨线程回调入队，主线程 `process` |
+| `app_ui_thread_schedule` | 跨线程回调入队，主线程 `process` |
 | `jx_queue` / `jx_stack` | 定长队列与栈 |
 
 ## 目录
@@ -23,7 +23,7 @@ src/app_ui_win_manage/         # 窗口层栈与事件 FIFO
 src/app_ui_win_registry/       # 窗口登记（含示例 ID 头，可替换）
 src/app_ui_keys/               # 逻辑按键路由
 src/app_ui_logical_deliver_stack/ # 同步投递环检测
-src/app_ui_thread_post/        # 跨线程 UI 回调队列
+src/app_ui_thread_schedule/    # 跨线程 UI 回调队列
 deps/jx_queue/                 # 定长队列
 deps/jx_stack/                 # 定长栈
 demo/                          # PC 能力演示（可选）
@@ -37,7 +37,7 @@ demo/                          # PC 能力演示（可选）
 2. 提供自有 `app_ui_win_registry_list.h`（窗口 ID 枚举；用 include 路径抢先覆盖 kit 示例头）。
 3. 各窗实现 `ops`，启动时显式 `app_ui_win_registry_register(id, &ops)`（同 id 重复登记失败）；再 `app_ui_win_manage_show_win(首窗)` 并立刻 `app_ui_win_manage_deferred_process()` 建栈底。
 4. 在 `app_ui_event/app_ui_event_defs.h` 中从 `APP_UI_EVENT_USER_BASE` 追加业务事件码。
-5. 主循环定期调用 `app_ui_win_manage_event_process()`、`app_ui_thread_post_process()`，以及每次 `lv_timer_handler()` 之后的 `app_ui_win_manage_deferred_process()`。
+5. 主循环定期调用 `app_ui_win_manage_event_process()`、`app_ui_thread_schedule_process()`，以及每次 `lv_timer_handler()` 之后的 `app_ui_win_manage_deferred_process()`。
 6. 输入源调用 `app_ui_keys_feed(lv_key)`。可选：`app_ui_win_manage_set_allow_empty_stack(true)` 允许关掉最后一层。
 
 ## 构建
@@ -60,7 +60,7 @@ target_include_directories(lvgl_ui_framework_kit BEFORE PUBLIC
 ```
 ## PC Demo
 
-`demo/` 是**独立程序**（`lvgl_ui_fw_demo.exe`），与原版 `lvgl_simulator_v8.3` 里的 `main.exe` 无关；只借用其 LVGL + SDL 驱动作 PC 宿主，展示层栈、事件投递、按键路由与跨线程 `app_ui_thread_post`。窗口标题为 `lvgl_ui_fw_demo`。
+`demo/` 是**独立程序**（`lvgl_ui_fw_demo.exe`），与原版 `lvgl_simulator_v8.3` 里的 `main.exe` 无关；只借用其 LVGL + SDL 驱动作 PC 宿主，展示层栈、事件投递、按键路由与跨线程 `app_ui_thread_schedule`。窗口标题为 `lvgl_ui_fw_demo`。
 
 ```powershell
 cd demo

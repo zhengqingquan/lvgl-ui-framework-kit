@@ -39,7 +39,7 @@ target_include_directories(lvgl_ui_framework_kit
         ${CMAKE_CURRENT_SOURCE_DIR}/deps/jx_stack
 )
 
-# pthread 仅实现层使用（thread_post / event FIFO），不向外传播
+# pthread 仅实现层使用（thread_schedule / event FIFO），不向外传播
 find_package(Threads REQUIRED)
 target_link_libraries(lvgl_ui_framework_kit PRIVATE Threads::Threads)
 

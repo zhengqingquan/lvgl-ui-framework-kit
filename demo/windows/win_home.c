@@ -157,7 +157,7 @@ static bool home_on_event(const app_ui_event_t* e)
         {
             s_worker_seen = (unsigned)(uintptr_t)e->evt_param;
             refresh_ping_lbl();
-            demo_ui_set_banner("Worker -> app_ui_thread_post -> UI thread");
+            demo_ui_set_banner("Worker -> app_ui_thread_schedule -> UI thread");
             return true;
         }
         if (e->evt_code == (uint32_t)APP_UI_EVENT_STATUS_MSG)
