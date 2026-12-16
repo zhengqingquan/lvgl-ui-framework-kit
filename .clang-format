@@ -145,7 +145,7 @@ IndentCaseLabels: true
 # None：表示不对预处理指令进行额外的缩进。
 # AfterHash：
 # BeforeHash：
-IndentPPDirectives: BeforeHash
+IndentPPDirectives: None
 
 # 缩进预处理器语句的列数
 PPIndentWidth: -1
