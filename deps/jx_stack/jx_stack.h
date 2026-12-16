@@ -16,9 +16,9 @@
 /** @name 栈模块版本（语义化版本号） */
 /**@{*/
 #define JX_STACK_VERSION_MAJOR 1 /**< 主版本号 */
-#define JX_STACK_VERSION_MINOR 2 /**< 次版本号 */
+#define JX_STACK_VERSION_MINOR 3 /**< 次版本号 */
 #define JX_STACK_VERSION_PATCH 0 /**< 修订号 */
-#define JX_STACK_VERSION_STRING "1.2.0" /**< 完整版本字符串 */
+#define JX_STACK_VERSION_STRING "1.3.0" /**< 完整版本字符串 */
 /**@}*/
 
 typedef struct stack stack_t;
@@ -114,6 +114,17 @@ bool stack_peek(const stack_t* stack, void** item);
  * @note item 中存储的是元素本身的副本（memcpy），而非指向栈内元素的指针
  */
 bool stack_lookup(const stack_t* stack, size_t index, void** item);
+
+/**
+ * @brief 用新内容覆盖栈中指定位置的元素（不改变深度与顺序）
+ *
+ * @param stack 栈指针
+ * @param index 元素索引（0 为栈底）
+ * @param item  新元素内容
+ *
+ * @return true 成功，false 失败（栈无效 / 越界 / item 为 NULL）
+ */
+bool stack_replace(stack_t* stack, size_t index, const void* item);
 
 /**
  * @brief 压入元素到栈顶

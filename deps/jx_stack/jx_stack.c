@@ -185,6 +185,16 @@ bool stack_lookup(const stack_t* stack, size_t index, void** item)
     return true;
 }
 
+bool stack_replace(stack_t* stack, size_t index, const void* item)
+{
+    if (stack == NULL || stack->data == NULL || item == NULL || index >= stack->depth)
+    {
+        return false;
+    }
+    memcpy(stack_elem_ptr(stack, index), item, stack->elem_size);
+    return true;
+}
+
 bool stack_push(stack_t* stack, const void* item)
 {
     unsigned char* dst;
