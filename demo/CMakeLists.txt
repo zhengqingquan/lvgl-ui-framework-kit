@@ -35,14 +35,14 @@ else()
     target_link_libraries(lv_drivers PUBLIC ${SDL2_LIBRARIES})
 endif()
 
-# --- framework kit（宿主自备窗口 ID 头 + 显式 register） ---
-set(LVGL_UI_FW_USE_EXAMPLE_PORT OFF CACHE BOOL "" FORCE)
+# --- framework kit（根 CMake 只编 src/deps；demo 自行导入并接线） ---
 add_subdirectory(${KIT_ROOT} ${CMAKE_BINARY_DIR}/kit)
 
-# Demo 覆盖窗口 ID / 事件码头文件，必须排在 kit include 之前
+# 覆盖窗口 ID / 事件码头：include 须排在 kit 的 src/ 之前
 target_include_directories(lvgl_ui_framework_kit BEFORE PUBLIC
     ${DEMO_ROOT}/include
 )
+# 根库不自动找 LVGL，由宿主提供
 target_link_libraries(lvgl_ui_framework_kit PUBLIC lvgl)
 
 # --- demo app ---

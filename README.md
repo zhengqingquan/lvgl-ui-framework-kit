@@ -34,7 +34,7 @@ demo/                          # PC 能力演示（可选）
 ## 接入
 
 1. 宿主提供 **LVGL**（`#include "lvgl/lvgl.h"` 可解析）。
-2. 提供自有 `app_ui_win_registry_list.h`（窗口 ID 枚举；可关示例 port 后用 include 覆盖）。
+2. 提供自有 `app_ui_win_registry_list.h`（窗口 ID 枚举；用 include 路径抢先覆盖 kit 示例头）。
 3. 各窗实现 `ops`，启动时显式 `app_ui_win_registry_register(id, &ops)`（同 id 重复登记失败）；再 `app_ui_win_manage_show_win(首窗)` 并立刻 `app_ui_win_manage_deferred_process()` 建栈底。
 4. 在 `app_ui_event/app_ui_event_defs.h` 中从 `APP_UI_EVENT_USER_BASE` 追加业务事件码。
 5. 主循环定期调用 `app_ui_win_manage_event_process()`、`app_ui_thread_post_process()`，以及每次 `lv_timer_handler()` 之后的 `app_ui_win_manage_deferred_process()`。
@@ -42,19 +42,22 @@ demo/                          # PC 能力演示（可选）
 
 ## 构建
 
+根 `CMakeLists.txt` 只编 `src/` + `deps/`。宿主先准备好 LVGL，再导入本库并接线：
+
 ```cmake
+# 先有 lvgl target（或等价的 include + link）
 add_subdirectory(lvgl-ui-framework-kit)
-target_link_libraries(your_app PRIVATE lvgl_ui_framework_kit lvgl)
+target_link_libraries(lvgl_ui_framework_kit PUBLIC lvgl)
+target_link_libraries(your_app PRIVATE lvgl_ui_framework_kit)
 ```
 
-也可设置 `LVGL_DIR` 指向 LVGL 源码根目录后再配置本库。
-
-宿主若自行提供窗口 ID 头，配置时关闭示例 port：
+宿主自备窗口 ID 头时，把自有 include 目录排在 kit 的 `src/` 之前，例如：
 
 ```cmake
-set(LVGL_UI_FW_USE_EXAMPLE_PORT OFF)
+target_include_directories(lvgl_ui_framework_kit BEFORE PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
 ```
-
 ## PC Demo
 
 `demo/` 是**独立程序**（`lvgl_ui_fw_demo.exe`），与原版 `lvgl_simulator_v8.3` 里的 `main.exe` 无关；只借用其 LVGL + SDL 驱动作 PC 宿主，展示层栈、事件投递、按键路由与跨线程 `app_ui_thread_post`。窗口标题为 `lvgl_ui_fw_demo`。
