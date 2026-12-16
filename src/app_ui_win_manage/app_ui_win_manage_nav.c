@@ -125,10 +125,15 @@ bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, void * user_data)
 bool app_ui_win_manage_close_top_win(void)
 {
 	app_ui_nav_req_t req;
+	const size_t depth = app_ui_win_manage_get_win_num();
 
-	if (app_ui_win_manage_get_win_num() <= 1U) {
-		LV_LOG_WARN("win manage close top: refused, depth=%u (keep root)",
-			    (unsigned)app_ui_win_manage_get_win_num());
+	if (depth == 0U) {
+		LV_LOG_WARN("win manage close top: refused, stack empty");
+		return false;
+	}
+
+	if (depth == 1U && !app_ui_win_manage_get_allow_empty_stack()) {
+		LV_LOG_WARN("win manage close top: refused, depth=1 (keep bottom)");
 		return false;
 	}
 
@@ -141,9 +146,15 @@ bool app_ui_win_manage_close_top_win(void)
 bool app_ui_win_manage_close_top_win_try_id(app_ui_win_id_t win_id)
 {
 	app_ui_nav_req_t req;
+	const size_t depth = app_ui_win_manage_get_win_num();
 
 	if (!app_ui_win_manage_win_is_top(win_id)) {
 		LV_LOG_WARN("win manage close try_id: win_id=%u not top", (unsigned)win_id);
+		return false;
+	}
+
+	if (depth == 1U && !app_ui_win_manage_get_allow_empty_stack()) {
+		LV_LOG_WARN("win manage close try_id: refused, depth=1 (keep bottom)");
 		return false;
 	}
 

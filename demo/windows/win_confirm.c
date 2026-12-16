@@ -113,8 +113,6 @@ static const app_ui_win_registry_ops_t s_ops = {
 	.on_destroy = confirm_on_destroy,
 	.on_event = confirm_on_event,
 	.win_name = "confirm",
-	.win_create_at_boot = false,
-	.win_boot_user_data = NULL,
 };
 
 void demo_win_confirm_register(void)

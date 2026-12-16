@@ -23,7 +23,7 @@
 
 ## 修复
 
-1. **推迟导航**：`show` / `close_*` 入队；`app_ui_win_manage_nav_process()` 在每次 `lv_timer_handler()` 之后 apply。`create_roots_win` 仍同步 `show_apply`。
+1. **推迟导航**：`show` / `close_*` 入队；`app_ui_win_manage_nav_process()` 在每次 `lv_timer_handler()` 之后 apply。启动建栈底：宿主 `show_win` 后立刻再调一次 `nav_process`。
 2. **关窗顺序**：`deactivate` → 下层 `on_activate`（`lv_scr_load`）→ 再 `on_destroy`/`lv_obj_del` → `pop`。
 
 ```c

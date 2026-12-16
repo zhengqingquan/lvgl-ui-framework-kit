@@ -143,8 +143,6 @@ static const app_ui_win_registry_ops_t s_ops = {
 	.on_destroy = settings_on_destroy,
 	.on_event = settings_on_event,
 	.win_name = "settings",
-	.win_create_at_boot = false,
-	.win_boot_user_data = NULL,
 };
 
 void demo_win_settings_register(void)

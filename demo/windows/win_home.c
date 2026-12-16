@@ -167,8 +167,6 @@ static const app_ui_win_registry_ops_t s_ops = {
 	.on_destroy = home_on_destroy,
 	.on_event = home_on_event,
 	.win_name = "home",
-	.win_create_at_boot = true,
-	.win_boot_user_data = NULL,
 };
 
 void demo_win_home_register(void)

@@ -33,7 +33,7 @@ bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, void * user_data);
 /**
  * @brief 请求关闭当前顶层窗口（入队；destroy/切屏在 nav_process）
  *
- * @return 接受请求 true；仅剩根窗口或队列满时 false
+ * @return 接受请求 true；仅剩一层且未允许空栈、或队列满时 false
  */
 bool app_ui_win_manage_close_top_win(void);
 

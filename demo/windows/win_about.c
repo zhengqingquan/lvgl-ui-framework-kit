@@ -125,8 +125,6 @@ static const app_ui_win_registry_ops_t s_ops = {
 	.on_destroy = about_on_destroy,
 	.on_event = about_on_event,
 	.win_name = "about",
-	.win_create_at_boot = false,
-	.win_boot_user_data = NULL,
 };
 
 void demo_win_about_register(void)

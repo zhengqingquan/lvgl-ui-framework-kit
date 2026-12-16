@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_manage.c
  *
- * @brief 窗口层栈：查询、apply 改栈与启动根窗
+ * @brief 窗口层栈：查询、apply 改栈与空栈策略
  */
 
 // 源文件对应的头文件
@@ -45,6 +45,11 @@ static const char * win_manage_id_name(app_ui_win_id_t win_id)
  * @brief 全局窗口层级栈（元素为 app_ui_win_id_t，延迟初始化）
  */
 static stack_t * s_ui_layer_stack;
+
+/**
+ * @brief 是否允许 close 到空栈（默认 false，保留至少一层）
+ */
+static bool s_allow_empty_stack;
 
 /**
  * @brief 确保层栈已初始化（首次使用时创建）
@@ -271,33 +276,36 @@ bool win_manage_close_top_win_apply(void)
 	app_ui_win_id_t top_id;
 	const app_ui_win_registry_ops_t * top_o;
 	const app_ui_win_registry_ops_t * next_o = NULL;
+	const size_t depth = stack_depth(s_ui_layer_stack);
 
-	if (stack_depth(s_ui_layer_stack) <= 1U) {
-		LV_LOG_WARN("win manage close top: refused, depth=%u (keep root)",
-			    (unsigned)stack_depth(s_ui_layer_stack));
+	if (depth == 0U) {
+		LV_LOG_WARN("win manage close top: refused, stack empty");
+		return false;
+	}
+
+	if (depth == 1U && !s_allow_empty_stack) {
+		LV_LOG_WARN("win manage close top: refused, depth=1 (keep bottom)");
 		return false;
 	}
 
 	if (!stack_peek(s_ui_layer_stack, (void **)&top_id)) {
-		LV_LOG_WARN("win manage close top: stack_peek failed, depth=%u",
-			    (unsigned)stack_depth(s_ui_layer_stack));
+		LV_LOG_WARN("win manage close top: stack_peek failed, depth=%u", (unsigned)depth);
 		return false;
 	}
 
 	top_o = app_ui_win_registry_find_ops_by_id(top_id);
 
 	/* 先取下层：必须先 lv_scr_load 再 del 旧活动屏，否则 act_scr=NULL 时切屏可空转 */
-	if (stack_depth(s_ui_layer_stack) >= 2U) {
+	if (depth >= 2U) {
 		app_ui_win_id_t next_id;
 
-		if (stack_lookup(s_ui_layer_stack, stack_depth(s_ui_layer_stack) - 2U,
-				 (void **)&next_id)) {
+		if (stack_lookup(s_ui_layer_stack, depth - 2U, (void **)&next_id)) {
 			next_o = app_ui_win_registry_find_ops_by_id(next_id);
 		}
 	}
 
 	LV_LOG_USER("win manage close top: name=%s depth_before=%u", win_manage_ops_name(top_o),
-		    (unsigned)stack_depth(s_ui_layer_stack));
+		    (unsigned)depth);
 
 	if (top_o != NULL && top_o->on_deactivate != NULL) {
 		LV_LOG_USER("win manage close top: on_deactivate name=%s", win_manage_ops_name(top_o));
@@ -343,10 +351,14 @@ void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id)
 	LV_LOG_USER("win manage close until: win_id=%u name=%s depth=%u", (unsigned)win_id,
 		    win_manage_id_name(win_id), (unsigned)app_ui_win_manage_get_win_num());
 
-	while (app_ui_win_manage_get_win_num() > 1U &&
-	       app_ui_win_manage_get_top_win_id() != win_id) {
-		if (!win_manage_close_top_win_apply()) {
-			break;
+	{
+		const size_t min_keep = s_allow_empty_stack ? 0U : 1U;
+
+		while (app_ui_win_manage_get_win_num() > min_keep &&
+		       app_ui_win_manage_get_top_win_id() != win_id) {
+			if (!win_manage_close_top_win_apply()) {
+				break;
+			}
 		}
 	}
 
@@ -415,20 +427,13 @@ bool app_ui_win_manage_win_is_open(app_ui_win_id_t win_id)
 	return win_manage_find_stack_index_for_id(win_id) != (size_t)-1;
 }
 
-void app_ui_win_manage_create_roots_win(void)
+void app_ui_win_manage_set_allow_empty_stack(bool allow)
 {
-	unsigned i;
+	s_allow_empty_stack = allow;
+	LV_LOG_USER("win manage: allow_empty_stack=%d", allow ? 1 : 0);
+}
 
-	for (i = 0; i < (unsigned)APP_UI_WIN_ID_COUNT; ++i) {
-		app_ui_win_id_t win_id = (app_ui_win_id_t)i;
-		const app_ui_win_registry_ops_t * o = app_ui_win_registry_find_ops_by_id(win_id);
-
-		if (o != NULL && o->win_create_at_boot && stack_depth(s_ui_layer_stack) == 0U) {
-			LV_LOG_USER("win manage create roots: win_id=%u name=%s", (unsigned)win_id,
-				    win_manage_id_name(win_id));
-			/* 启动时尚无主循环：同步 apply，不走入队 */
-			(void)win_manage_show_win_apply(win_id, o->win_boot_user_data);
-			break;
-		}
-	}
+bool app_ui_win_manage_get_allow_empty_stack(void)
+{
+	return s_allow_empty_stack;
 }

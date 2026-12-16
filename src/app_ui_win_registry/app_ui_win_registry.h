@@ -30,8 +30,6 @@ typedef struct app_ui_win_registry_ops
     void (*on_destroy)(void); /**< 从栈移除前销毁 */
     bool (*on_event)(const app_ui_event_t* e); /**< 返回 true 表示已处理（top_down 时停止传播） */
     const char* win_name; /**< 逻辑名称，用于按名查找 */
-    bool win_create_at_boot; /**< 是否在启动时作为根窗口创建 */
-    void* win_boot_user_data; /**< 启动创建时传给 on_create 的数据 */
 } app_ui_win_registry_ops_t;
 
 /**

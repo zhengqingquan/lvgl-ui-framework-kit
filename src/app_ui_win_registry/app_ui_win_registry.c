@@ -51,10 +51,8 @@ bool app_ui_win_registry_register(app_ui_win_id_t win_id, const app_ui_win_regis
 	{
 		const char * name = app_ui_win_registry_ops_get_name(ops);
 
-		LV_LOG_USER("win registered: win_id=%u name=%s boot_create=%d",
-			    (unsigned)win_id,
-			    name != NULL ? name : "(null)",
-			    ops->win_create_at_boot ? 1 : 0);
+		LV_LOG_USER("win registered: win_id=%u name=%s", (unsigned)win_id,
+			    name != NULL ? name : "(null)");
 	}
 	return true;
 }

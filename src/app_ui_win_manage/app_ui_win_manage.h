@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_manage.h
  *
- * @brief 全屏层栈查询与启动根窗；导航见 nav.h，事件见 event.h
+ * @brief 全屏层栈查询与空栈策略；导航见 nav.h，事件见 event.h
  */
 
 #ifndef APP_UI_WIN_MANAGE_H
@@ -78,9 +78,21 @@ bool app_ui_win_manage_win_is_top(app_ui_win_id_t win_id);
 bool app_ui_win_manage_win_is_open(app_ui_win_id_t win_id);
 
 /**
- * @brief 创建启动根窗口（栈为空时遍历登记表中 win_create_at_boot）
+ * @brief 设置是否允许 close 到空栈
+ *
+ * 默认 false：仅剩一层时拒绝 close_top（保留栈底）。
+ * 为 true 时可关掉最后一层；空栈后由宿主再 show_win 重建。
+ *
+ * @param allow 允许空栈 true，禁止 false
  */
-void app_ui_win_manage_create_roots_win(void);
+void app_ui_win_manage_set_allow_empty_stack(bool allow);
+
+/**
+ * @brief 当前是否允许 close 到空栈
+ *
+ * @return 允许 true，否则 false
+ */
+bool app_ui_win_manage_get_allow_empty_stack(void);
 
 #ifdef __cplusplus
 }
