@@ -467,11 +467,11 @@ void app_ui_win_manage_reset_drop_stats(void)
     app_ui_win_manage_deferred_reset_overflow_count();
 }
 
-void app_ui_win_manage_event_deinit(void)
+bool app_ui_win_manage_event_deinit(void)
 {
     if (s_evt_queue == NULL)
     {
-        return;
+        return true;
     }
 
     for (;;)
@@ -481,8 +481,8 @@ void app_ui_win_manage_event_deinit(void)
 
         if (!win_manage_evt_lock())
         {
-            LV_LOG_WARN("win manage event: deinit lock skipped");
-            break;
+            LV_LOG_ERROR("win manage event: deinit lock failed, keep queue for retry");
+            return false;
         }
 
         if (jx_queue_is_empty(s_evt_queue))
@@ -495,7 +495,8 @@ void app_ui_win_manage_event_deinit(void)
         win_manage_evt_unlock();
         if (!dequeued)
         {
-            break;
+            LV_LOG_ERROR("win manage event: deinit dequeue failed, keep queue for retry");
+            return false;
         }
 
         win_manage_evt_msg_fixup_param_ptr(&msg);
@@ -508,6 +509,7 @@ void app_ui_win_manage_event_deinit(void)
 #if defined(APP_UI_EVENT_USE_MUTEX)
     win_manage_evt_mutex_destroy();
 #endif
+    return true;
 }
 
 /**

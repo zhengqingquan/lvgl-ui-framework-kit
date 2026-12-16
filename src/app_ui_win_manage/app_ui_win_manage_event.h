@@ -29,8 +29,13 @@ bool app_ui_win_manage_event_init(void);
 
 /**
  * @brief 释放事件队列（出队剩余项并调用各事件的 release_fn）
+ *
+ * 须在未持有本模块事件队列锁时调用（勿在 on_event / release_fn 等同栈重入路径调用）。
+ * 拿不到锁时中止并保留队列与互斥，不 destroy，避免未 release 即丢弃；可稍后重试。
+ *
+ * @return 已清空并销毁 true；未 init 也视为 true；锁失败未销毁 false
  */
-void app_ui_win_manage_event_deinit(void);
+bool app_ui_win_manage_event_deinit(void);
 
 /**
  * @brief 在 LVGL/UI 线程处理已入队事件

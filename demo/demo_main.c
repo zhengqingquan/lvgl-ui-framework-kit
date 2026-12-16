@@ -51,6 +51,9 @@ int main(int argc, char** argv)
     }
 
     demo_worker_stop();
-    app_ui_win_manage_event_deinit();
+    if (!app_ui_win_manage_event_deinit())
+    {
+        fprintf(stderr, "[demo] event_deinit failed (lock/dequeue); retry later\n");
+    }
     return 0;
 }
