@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_registry.h
  *
- * @brief 窗口登记：ops 回调与按 id/name 查找
+ * @brief 窗口 ops 登记表：按 win_id 登记，并提供 id / name / ops 互查
  */
 
 #ifndef APP_UI_WIN_REGISTRY_H
@@ -9,6 +9,7 @@
 
 // 标准库
 #include <stdbool.h>
+#include <stddef.h>
 
 // 项目其他头文件
 #include "app_ui_win_registry/app_ui_win_registry_list.h"
@@ -20,66 +21,106 @@ extern "C"
 #endif
 
 /**
- * @brief 单层回调与元数据（on_create 仅首次压栈；on_activate 每次成为栈顶）
+ * @brief 单窗口生命周期回调与元数据（由层栈在压栈 / 切顶 / 出栈时调用）
  */
 typedef struct app_ui_win_registry_ops
 {
-    void (*on_create)(void* user_data); /**< 首次压栈；user_data 来自 show_win */
-    void (*on_activate)(void); /**< 成为栈顶（新建、提升或关闭露出） */
-    void (*on_deactivate)(void); /**< 失去栈顶 */
-    void (*on_destroy)(void); /**< 从栈移除前销毁 */
-    bool (*on_event)(const app_ui_event_t* e); /**< 返回 true 表示已处理（top_down 时停止传播） */
-    const char* win_name; /**< 逻辑名称，用于按名查找 */
+    app_ui_win_id_t win_id; /**< 登记键；须 < APP_UI_WIN_ID_COUNT */
+    void (*on_create)(app_ui_win_id_t win_id, void* user_data); /**< 首次压栈；user_data 来自 show_win */
+    void (*on_activate)(app_ui_win_id_t win_id, void* user_data); /**< 成为栈顶；user_data 为压栈时绑定值 */
+    void (*on_deactivate)(app_ui_win_id_t win_id, void* user_data); /**< 失去栈顶 */
+    void (*on_destroy)(app_ui_win_id_t win_id, void* user_data); /**< 出栈销毁前 */
+    bool (*on_event)(const app_ui_event_t* e); /**< true=已处理；top_down 投递遇 true 停止向下 */
+    const char* win_name; /**< 逻辑名；允许重名；可为 NULL */
 } app_ui_win_registry_ops_t;
 
 /**
- * @brief 按 win_id 登记 ops（宿主在 init 中显式调用）
+ * @brief 按 ops->win_id 写入登记表；已占用的 id 不会覆盖
  *
- * @param win_id 层 ID（须 < APP_UI_WIN_ID_COUNT）
- * @param ops 非 NULL；各回调均可为 NULL
+ * @param ops 非 NULL；win_id 须 < APP_UI_WIN_ID_COUNT；各回调与 win_name 均可为 NULL
  *
- * @return 成功 true；id 非法、ops 为 NULL、或该 id 已登记则 false（不覆盖）
+ * @return 成功 true；ops 非法、id 越界或该 id 已登记为 false
  */
-bool app_ui_win_registry_register(app_ui_win_id_t win_id, const app_ui_win_registry_ops_t* ops);
+bool app_ui_win_registry_register(const app_ui_win_registry_ops_t* ops);
 
 /**
- * @brief 重置登记表，清空所有 ops（之后可再次 register 同一 id）
+ * @brief 清空全部登记项；清空后同一 id 可再次 register
  */
 void app_ui_win_registry_reset(void);
 
 /**
- * @brief 按 win_id 查找已登记的 ops
+ * @brief 按 win_id 取已登记的 ops
  *
- * @param win_id 层 ID
+ * @param win_id 窗口 ID
  *
- * @return 已登记 ops；未知或未登记为 NULL
+ * @return 已登记 ops；越界或该 id 未登记为 NULL
  */
 const app_ui_win_registry_ops_t* app_ui_win_registry_find_ops_by_id(app_ui_win_id_t win_id);
 
 /**
- * @brief 按 win_name 查找 ops
+ * @brief 指定 win_id 是否已登记
  *
- * @param name 逻辑名称；NULL 时返回 NULL
+ * @param win_id 窗口 ID
  *
- * @return 匹配的 ops；未找到为 NULL
+ * @return 已登记 true；越界或未登记 false
  */
-const app_ui_win_registry_ops_t* app_ui_win_registry_find_ops_by_name(const char* name);
+bool app_ui_win_registry_is_registered(app_ui_win_id_t win_id);
 
 /**
- * @brief 取已登记窗口的逻辑名
+ * @brief 按 win_id 取已登记窗口的逻辑名
  *
- * @param win_id 层 ID
+ * @param win_id 窗口 ID
  *
- * @return ops->win_name；未登记或未设名为 NULL
+ * @return win_name；越界、未登记或登记时未设名为 NULL
  */
 const char* app_ui_win_registry_get_name(app_ui_win_id_t win_id);
 
 /**
- * @brief 从 ops 取逻辑名（不查表）
+ * @brief 按逻辑名收集全部匹配的 ops（含重名）
+ *
+ * 结果按 win_id 升序写出；不分配内存，写出的指针勿 free。
+ * out_ops 为 NULL 或 capacity 为 0 时仅统计命中数。
+ *
+ * @param name 逻辑名；NULL 返回 0
+ * @param out_ops 输出缓冲；可为 NULL（仅统计）
+ * @param capacity 缓冲容量；可为 0（仅统计）
+ *
+ * @return 总命中数（可大于 capacity）；实际写入量为 min(命中数, capacity)
+ */
+size_t app_ui_win_registry_find_ops_by_name(const char* name,
+                                            const app_ui_win_registry_ops_t** out_ops,
+                                            size_t capacity);
+
+/**
+ * @brief 按逻辑名收集全部匹配的 win_id（含重名）
+ *
+ * 结果按 win_id 升序写出；不分配内存。
+ * out_ids 为 NULL 或 capacity 为 0 时仅统计命中数。
+ *
+ * @param name 逻辑名；NULL 返回 0
+ * @param out_ids 输出缓冲；可为 NULL（仅统计）
+ * @param capacity 缓冲容量；可为 0（仅统计）
+ *
+ * @return 总命中数（可大于 capacity）；实际写入量为 min(命中数, capacity)
+ */
+size_t app_ui_win_registry_find_ids_by_name(const char* name, app_ui_win_id_t* out_ids,
+                                            size_t capacity);
+
+/**
+ * @brief 从 ops 结构体读取 win_id（不查登记表）
  *
  * @param ops 可为 NULL
  *
- * @return ops->win_name；ops 或名为 NULL 时返回 NULL
+ * @return ops->win_id；ops 为 NULL 或 id 越界为 APP_UI_WIN_ID_INVALID
+ */
+app_ui_win_id_t app_ui_win_registry_find_id_by_ops(const app_ui_win_registry_ops_t* ops);
+
+/**
+ * @brief 从 ops 结构体读取逻辑名（不查登记表）
+ *
+ * @param ops 可为 NULL
+ *
+ * @return ops->win_name；ops 为 NULL 或未设名为 NULL
  */
 const char* app_ui_win_registry_ops_get_name(const app_ui_win_registry_ops_t* ops);
 

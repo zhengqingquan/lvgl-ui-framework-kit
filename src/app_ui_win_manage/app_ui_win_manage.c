@@ -20,31 +20,40 @@
 #include "jx_stack.h"
 
 /**
+ * @brief 层栈帧：打开时绑定的 id 与 show 传入的 user_data
+ */
+typedef struct app_ui_win_stack_frame
+{
+	app_ui_win_id_t win_id; /**< 窗口 ID */
+	void *user_data;	/**< show_win 时传入，生命周期内复用 */
+} app_ui_win_stack_frame_t;
+
+/**
  * @brief 日志用窗口名（未设时为 "?"）
  */
-static const char * win_manage_ops_name(const app_ui_win_registry_ops_t * ops)
+static const char* win_manage_ops_name(const app_ui_win_registry_ops_t* ops)
 {
-	const char * name = app_ui_win_registry_ops_get_name(ops);
+    const char* name = app_ui_win_registry_ops_get_name(ops);
 
-	return name != NULL ? name : "?";
+    return name != NULL ? name : "?";
 }
 
 /**
  * @brief 日志用：按 id 取名（未设时为 "?"）
  */
-static const char * win_manage_id_name(app_ui_win_id_t win_id)
+static const char* win_manage_id_name(app_ui_win_id_t win_id)
 {
-	const char * name = app_ui_win_registry_get_name(win_id);
+    const char* name = app_ui_win_registry_get_name(win_id);
 
-	return name != NULL ? name : "?";
+    return name != NULL ? name : "?";
 }
 
 #define APP_UI_WIN_LAYER_STACK_CAP 16
 
 /**
- * @brief 全局窗口层级栈（元素为 app_ui_win_id_t，延迟初始化）
+ * @brief 全局窗口层级栈（元素为 app_ui_win_stack_frame_t，延迟初始化）
  */
-static stack_t * s_ui_layer_stack;
+static stack_t* s_ui_layer_stack;
 
 /**
  * @brief 是否允许 close 到空栈（默认 false，保留至少一层）
@@ -58,19 +67,57 @@ static bool s_allow_empty_stack;
  */
 static bool layer_stack_ensure(void)
 {
-	if (s_ui_layer_stack != NULL) {
-		return true;
-	}
+    if (s_ui_layer_stack != NULL)
+    {
+        return true;
+    }
 
-	s_ui_layer_stack = stack_create(APP_UI_WIN_LAYER_STACK_CAP, sizeof(app_ui_win_id_t));
-	if (s_ui_layer_stack != NULL) {
-		LV_LOG_USER("win manage: layer stack created, cap=%u",
-			    (unsigned)APP_UI_WIN_LAYER_STACK_CAP);
-	} else {
-		LV_LOG_WARN("win manage: layer stack create failed, cap=%u",
-			    (unsigned)APP_UI_WIN_LAYER_STACK_CAP);
-	}
-	return s_ui_layer_stack != NULL;
+    s_ui_layer_stack =
+        stack_create(APP_UI_WIN_LAYER_STACK_CAP, sizeof(app_ui_win_stack_frame_t));
+    if (s_ui_layer_stack != NULL)
+    {
+        LV_LOG_USER("win manage: layer stack created, cap=%u",
+                    (unsigned)APP_UI_WIN_LAYER_STACK_CAP);
+    }
+    else
+    {
+        LV_LOG_WARN("win manage: layer stack create failed, cap=%u",
+                    (unsigned)APP_UI_WIN_LAYER_STACK_CAP);
+    }
+    return s_ui_layer_stack != NULL;
+}
+
+/**
+ * @brief 查看栈顶帧（不弹出）
+ *
+ * @param out 输出帧；不可为 NULL
+ *
+ * @return 成功 true，栈空或失败 false
+ */
+static bool stack_peek_frame(app_ui_win_stack_frame_t* out)
+{
+    if (out == NULL)
+    {
+        return false;
+    }
+    return stack_peek(s_ui_layer_stack, (void**)out);
+}
+
+/**
+ * @brief 按自底索引取帧
+ *
+ * @param index 自栈底起的下标
+ * @param out 输出帧；不可为 NULL
+ *
+ * @return 成功 true，否则 false
+ */
+static bool stack_lookup_frame(size_t index, app_ui_win_stack_frame_t* out)
+{
+    if (out == NULL)
+    {
+        return false;
+    }
+    return stack_lookup(s_ui_layer_stack, index, (void**)out);
 }
 
 /**
@@ -78,15 +125,16 @@ static bool layer_stack_ensure(void)
  *
  * @return 顶层 ops；栈空为 NULL
  */
-static const app_ui_win_registry_ops_t * get_top_win_ops(void)
+static const app_ui_win_registry_ops_t* get_top_win_ops(void)
 {
-	app_ui_win_id_t win_id;
+    app_ui_win_stack_frame_t frame;
 
-	if (!stack_peek(s_ui_layer_stack, (void **)&win_id)) {
-		return NULL;
-	}
+    if (!stack_peek_frame(&frame))
+    {
+        return NULL;
+    }
 
-	return app_ui_win_registry_find_ops_by_id(win_id);
+    return app_ui_win_registry_find_ops_by_id(frame.win_id);
 }
 
 /**
@@ -98,19 +146,22 @@ static const app_ui_win_registry_ops_t * get_top_win_ops(void)
  */
 static size_t win_manage_find_stack_index_for_id(app_ui_win_id_t win_id)
 {
-	size_t d = stack_depth(s_ui_layer_stack);
-	size_t i;
+    size_t d = stack_depth(s_ui_layer_stack);
+    size_t i;
 
-	for (i = 0; i < d; ++i) {
-		app_ui_win_id_t on_stack;
+    for (i = 0; i < d; ++i)
+    {
+        app_ui_win_stack_frame_t on_stack;
 
-		if (stack_lookup(s_ui_layer_stack, i, (void **)&on_stack)) {
-			if (on_stack == win_id) {
-				return i;
-			}
-		}
-	}
-	return (size_t)-1;
+        if (stack_lookup_frame(i, &on_stack))
+        {
+            if (on_stack.win_id == win_id)
+            {
+                return i;
+            }
+        }
+    }
+    return (size_t)-1;
 }
 
 /**
@@ -122,314 +173,361 @@ static size_t win_manage_find_stack_index_for_id(app_ui_win_id_t win_id)
  */
 static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
 {
-	const size_t d = stack_depth(s_ui_layer_stack);
-	size_t i;
-	const app_ui_win_registry_ops_t * target;
+    const size_t d = stack_depth(s_ui_layer_stack);
+    size_t i;
+    const app_ui_win_registry_ops_t* target;
 
-	target = app_ui_win_registry_find_ops_by_id(win_id);
-	if (target == NULL || d < 2U) {
-		LV_LOG_WARN("win manage raise: skip, win_id=%u depth=%u", (unsigned)win_id,
-			    (unsigned)d);
-		return false;
-	}
+    target = app_ui_win_registry_find_ops_by_id(win_id);
+    if (target == NULL || d < 2U)
+    {
+        LV_LOG_WARN("win manage raise: skip, win_id=%u depth=%u", (unsigned)win_id,
+                    (unsigned)d);
+        return false;
+    }
 
-	i = win_manage_find_stack_index_for_id(win_id);
-	if (i == (size_t)-1 || i == 0U) {
-		LV_LOG_WARN("win manage raise: not found or root, name=%s index=%u",
-			    win_manage_ops_name(target), (unsigned)i);
-		return false;
-	}
+    i = win_manage_find_stack_index_for_id(win_id);
+    if (i == (size_t)-1 || i == 0U)
+    {
+        LV_LOG_WARN("win manage raise: not found or root, name=%s index=%u",
+                    win_manage_ops_name(target), (unsigned)i);
+        return false;
+    }
 
-	if (i == d - 1U) {
-		const app_ui_win_registry_ops_t * o = get_top_win_ops();
+    if (i == d - 1U)
+    {
+        app_ui_win_stack_frame_t top;
 
-		LV_LOG_USER("win manage raise: already below top, re-activate name=%s",
-			    win_manage_ops_name(o));
-		if (o != NULL && o->on_activate != NULL) {
-			LV_LOG_USER("win manage raise: on_activate name=%s", win_manage_ops_name(o));
-			o->on_activate();
-		}
-		return true;
-	}
+        if (!stack_peek_frame(&top))
+        {
+            return false;
+        }
 
-	{
-		app_ui_win_id_t top_id;
+        LV_LOG_USER("win manage raise: already top, re-activate name=%s",
+                    win_manage_ops_name(target));
+        if (target->on_activate != NULL)
+        {
+            LV_LOG_USER("win manage raise: on_activate name=%s",
+                        win_manage_ops_name(target));
+            target->on_activate(top.win_id, top.user_data);
+        }
+        return true;
+    }
 
-		if (stack_peek(s_ui_layer_stack, (void **)&top_id)) {
-			const app_ui_win_registry_ops_t * const top_o =
-				app_ui_win_registry_find_ops_by_id(top_id);
+    {
+        app_ui_win_stack_frame_t top;
 
-			if (top_o != NULL && top_o->on_deactivate != NULL) {
-				LV_LOG_USER("win manage raise: on_deactivate name=%s",
-					    win_manage_ops_name(top_o));
-				top_o->on_deactivate();
-			}
-		}
-	}
+        if (stack_peek_frame(&top))
+        {
+            const app_ui_win_registry_ops_t* const top_o =
+                app_ui_win_registry_find_ops_by_id(top.win_id);
 
-	if (!stack_move_to_top(s_ui_layer_stack, i)) {
-		LV_LOG_WARN("win manage raise: stack_move_to_top failed, name=%s index=%u",
-			    win_manage_ops_name(target), (unsigned)i);
-		return false;
-	}
+            if (top_o != NULL && top_o->on_deactivate != NULL)
+            {
+                LV_LOG_USER("win manage raise: on_deactivate name=%s",
+                            win_manage_ops_name(top_o));
+                top_o->on_deactivate(top.win_id, top.user_data);
+            }
+        }
+    }
 
-	{
-		const app_ui_win_registry_ops_t * o = get_top_win_ops();
+    if (!stack_move_to_top(s_ui_layer_stack, i))
+    {
+        LV_LOG_WARN("win manage raise: stack_move_to_top failed, name=%s index=%u",
+                    win_manage_ops_name(target), (unsigned)i);
+        return false;
+    }
 
-		LV_LOG_USER("win manage raise: ok name=%s stack_depth=%u", win_manage_ops_name(o),
-			    (unsigned)stack_depth(s_ui_layer_stack));
-		if (o != NULL && o->on_activate != NULL) {
-			LV_LOG_USER("win manage raise: on_activate name=%s", win_manage_ops_name(o));
-			o->on_activate();
-		}
-	}
+    {
+        app_ui_win_stack_frame_t top;
 
-	return true;
+        if (!stack_peek_frame(&top))
+        {
+            return false;
+        }
+
+        LV_LOG_USER("win manage raise: ok name=%s stack_depth=%u", win_manage_ops_name(target),
+                    (unsigned)stack_depth(s_ui_layer_stack));
+        if (target->on_activate != NULL)
+        {
+            LV_LOG_USER("win manage raise: on_activate name=%s",
+                        win_manage_ops_name(target));
+            target->on_activate(top.win_id, top.user_data);
+        }
+    }
+
+    return true;
 }
 
-bool win_manage_show_win_apply(app_ui_win_id_t win_id, void * user_data)
+bool win_manage_show_win_apply(app_ui_win_id_t win_id, void* user_data)
 {
-	const app_ui_win_registry_ops_t * ops = app_ui_win_registry_find_ops_by_id(win_id);
+    const app_ui_win_registry_ops_t* ops = app_ui_win_registry_find_ops_by_id(win_id);
 
-	if (ops == NULL) {
-		LV_LOG_WARN("win manage show: win_id=%u not registered", (unsigned)win_id);
-		return false;
-	}
+    if (ops == NULL)
+    {
+        LV_LOG_WARN("win manage show: win_id=%u not registered", (unsigned)win_id);
+        return false;
+    }
 
-	if (app_ui_win_manage_win_is_top(win_id)) {
-		LV_LOG_USER("win manage show: win_id=%u name=%s already top", (unsigned)win_id,
-			    win_manage_id_name(win_id));
-		return true;
-	}
+    if (app_ui_win_manage_win_is_top(win_id))
+    {
+        LV_LOG_USER("win manage show: win_id=%u name=%s already top", (unsigned)win_id,
+                    win_manage_id_name(win_id));
+        return true;
+    }
 
-	if (!layer_stack_ensure()) {
-		LV_LOG_WARN("win manage show: layer stack init failed, win_id=%u name=%s",
-			    (unsigned)win_id, win_manage_id_name(win_id));
-		return false;
-	}
+    if (!layer_stack_ensure())
+    {
+        LV_LOG_WARN("win manage show: layer stack init failed, win_id=%u name=%s",
+                    (unsigned)win_id, win_manage_id_name(win_id));
+        return false;
+    }
 
-	if (app_ui_win_manage_win_is_open(win_id)) {
-		LV_LOG_USER("win manage show: win_id=%u name=%s already open, raising",
-			    (unsigned)win_id, win_manage_id_name(win_id));
-		return win_manage_raise_existing_to_top(win_id);
-	}
+    if (app_ui_win_manage_win_is_open(win_id))
+    {
+        LV_LOG_USER("win manage show: win_id=%u name=%s already open, raising",
+                    (unsigned)win_id, win_manage_id_name(win_id));
+        return win_manage_raise_existing_to_top(win_id);
+    }
 
-	if (stack_depth(s_ui_layer_stack) > 0U) {
-		app_ui_win_id_t prev_id;
+    if (stack_depth(s_ui_layer_stack) > 0U)
+    {
+        app_ui_win_stack_frame_t prev;
 
-		if (stack_peek(s_ui_layer_stack, (void **)&prev_id)) {
-			const app_ui_win_registry_ops_t * const prev =
-				app_ui_win_registry_find_ops_by_id(prev_id);
+        if (stack_peek_frame(&prev))
+        {
+            const app_ui_win_registry_ops_t* const prev_ops =
+                app_ui_win_registry_find_ops_by_id(prev.win_id);
 
-			if (prev != NULL && prev->on_deactivate != NULL) {
-				LV_LOG_USER("win manage show: on_deactivate name=%s",
-					    win_manage_ops_name(prev));
-				prev->on_deactivate();
-			}
-		}
-	}
+            if (prev_ops != NULL && prev_ops->on_deactivate != NULL)
+            {
+                LV_LOG_USER("win manage show: on_deactivate name=%s",
+                            win_manage_ops_name(prev_ops));
+                prev_ops->on_deactivate(prev.win_id, prev.user_data);
+            }
+        }
+    }
 
-	{
-		app_ui_win_id_t push_id = win_id;
+    {
+        app_ui_win_stack_frame_t push_frame;
 
-		if (!stack_push(s_ui_layer_stack, &push_id)) {
-			LV_LOG_WARN(
-				"win manage show: stack full, win_id=%u name=%s depth=%u overflows=%u",
-				(unsigned)win_id, win_manage_id_name(win_id),
-				(unsigned)stack_depth(s_ui_layer_stack),
-				(unsigned)stack_get_overflow_count(s_ui_layer_stack));
-			return false;
-		}
-	}
+        push_frame.win_id = win_id;
+        push_frame.user_data = user_data;
 
-	LV_LOG_USER("win manage show: win_id=%u name=%s depth=%u user_data=%p", (unsigned)win_id,
-		    win_manage_id_name(win_id), (unsigned)stack_depth(s_ui_layer_stack), user_data);
+        if (!stack_push(s_ui_layer_stack, &push_frame))
+        {
+            LV_LOG_WARN(
+                "win manage show: stack full, win_id=%u name=%s depth=%u overflows=%u",
+                (unsigned)win_id, win_manage_id_name(win_id),
+                (unsigned)stack_depth(s_ui_layer_stack),
+                (unsigned)stack_get_overflow_count(s_ui_layer_stack));
+            return false;
+        }
+    }
 
-	if (ops->on_create != NULL) {
-		LV_LOG_USER("win manage show: on_create name=%s user_data=%p",
-			    win_manage_id_name(win_id), user_data);
-		ops->on_create(user_data);
-	}
+    LV_LOG_USER("win manage show: win_id=%u name=%s depth=%u user_data=%p", (unsigned)win_id,
+                win_manage_id_name(win_id), (unsigned)stack_depth(s_ui_layer_stack), user_data);
 
-	if (ops->on_activate != NULL) {
-		LV_LOG_USER("win manage show: on_activate name=%s", win_manage_id_name(win_id));
-		ops->on_activate();
-	}
+    if (ops->on_create != NULL)
+    {
+        LV_LOG_USER("win manage show: on_create name=%s user_data=%p",
+                    win_manage_id_name(win_id), user_data);
+        ops->on_create(win_id, user_data);
+    }
 
-	{
-		const char * top_name = app_ui_win_manage_get_top_win_name();
+    if (ops->on_activate != NULL)
+    {
+        LV_LOG_USER("win manage show: on_activate name=%s", win_manage_id_name(win_id));
+        ops->on_activate(win_id, user_data);
+    }
 
-		LV_LOG_USER("win manage show: done depth=%u top=%s",
-			    (unsigned)stack_depth(s_ui_layer_stack),
-			    top_name != NULL ? top_name : "?");
-	}
+    {
+        const char* top_name = app_ui_win_manage_get_top_win_name();
 
-	return true;
+        LV_LOG_USER("win manage show: done depth=%u top=%s",
+                    (unsigned)stack_depth(s_ui_layer_stack),
+                    top_name != NULL ? top_name : "?");
+    }
+
+    return true;
 }
 
 bool win_manage_close_top_win_apply(void)
 {
-	app_ui_win_id_t top_id;
-	const app_ui_win_registry_ops_t * top_o;
-	const app_ui_win_registry_ops_t * next_o = NULL;
-	const size_t depth = stack_depth(s_ui_layer_stack);
+    app_ui_win_stack_frame_t top;
+    app_ui_win_stack_frame_t next;
+    const app_ui_win_registry_ops_t* top_o;
+    const app_ui_win_registry_ops_t* next_o = NULL;
+    bool have_next = false;
+    const size_t depth = stack_depth(s_ui_layer_stack);
 
-	if (depth == 0U) {
-		LV_LOG_WARN("win manage close top: refused, stack empty");
-		return false;
-	}
+    if (depth == 0U)
+    {
+        LV_LOG_WARN("win manage close top: refused, stack empty");
+        return false;
+    }
 
-	if (depth == 1U && !s_allow_empty_stack) {
-		LV_LOG_WARN("win manage close top: refused, depth=1 (keep bottom)");
-		return false;
-	}
+    if (depth == 1U && !s_allow_empty_stack)
+    {
+        LV_LOG_WARN("win manage close top: refused, depth=1 (keep bottom)");
+        return false;
+    }
 
-	if (!stack_peek(s_ui_layer_stack, (void **)&top_id)) {
-		LV_LOG_WARN("win manage close top: stack_peek failed, depth=%u", (unsigned)depth);
-		return false;
-	}
+    if (!stack_peek_frame(&top))
+    {
+        LV_LOG_WARN("win manage close top: stack_peek failed, depth=%u", (unsigned)depth);
+        return false;
+    }
 
-	top_o = app_ui_win_registry_find_ops_by_id(top_id);
+    top_o = app_ui_win_registry_find_ops_by_id(top.win_id);
 
-	/* 先取下层：必须先 lv_scr_load 再 del 旧活动屏，否则 act_scr=NULL 时切屏可空转 */
-	if (depth >= 2U) {
-		app_ui_win_id_t next_id;
+    /* 先取下层：必须先 lv_scr_load 再 del 旧活动屏，否则 act_scr=NULL 时切屏可空转 */
+    if (depth >= 2U && stack_lookup_frame(depth - 2U, &next))
+    {
+        next_o = app_ui_win_registry_find_ops_by_id(next.win_id);
+        have_next = true;
+    }
 
-		if (stack_lookup(s_ui_layer_stack, depth - 2U, (void **)&next_id)) {
-			next_o = app_ui_win_registry_find_ops_by_id(next_id);
-		}
-	}
+    LV_LOG_USER("win manage close top: name=%s depth_before=%u", win_manage_ops_name(top_o),
+                (unsigned)depth);
 
-	LV_LOG_USER("win manage close top: name=%s depth_before=%u", win_manage_ops_name(top_o),
-		    (unsigned)depth);
+    if (top_o != NULL && top_o->on_deactivate != NULL)
+    {
+        LV_LOG_USER("win manage close top: on_deactivate name=%s", win_manage_ops_name(top_o));
+        top_o->on_deactivate(top.win_id, top.user_data);
+    }
 
-	if (top_o != NULL && top_o->on_deactivate != NULL) {
-		LV_LOG_USER("win manage close top: on_deactivate name=%s", win_manage_ops_name(top_o));
-		top_o->on_deactivate();
-	}
+    if (have_next && next_o != NULL && next_o->on_activate != NULL)
+    {
+        LV_LOG_USER("win manage close top: on_activate name=%s (before destroy)",
+                    win_manage_ops_name(next_o));
+        next_o->on_activate(next.win_id, next.user_data);
+    }
 
-	if (next_o != NULL && next_o->on_activate != NULL) {
-		LV_LOG_USER("win manage close top: on_activate name=%s (before destroy)",
-			    win_manage_ops_name(next_o));
-		next_o->on_activate();
-	}
+    if (top_o != NULL && top_o->on_destroy != NULL)
+    {
+        LV_LOG_USER("win manage close top: on_destroy name=%s", win_manage_ops_name(top_o));
+        top_o->on_destroy(top.win_id, top.user_data);
+    }
 
-	if (top_o != NULL && top_o->on_destroy != NULL) {
-		LV_LOG_USER("win manage close top: on_destroy name=%s", win_manage_ops_name(top_o));
-		top_o->on_destroy();
-	}
+    (void)stack_pop(s_ui_layer_stack, (void**)&top);
 
-	(void)stack_pop(s_ui_layer_stack, (void **)&top_id);
+    LV_LOG_USER("win manage close top: done depth=%u top=%s",
+                (unsigned)stack_depth(s_ui_layer_stack), win_manage_ops_name(next_o));
 
-	LV_LOG_USER("win manage close top: done depth=%u top=%s",
-		    (unsigned)stack_depth(s_ui_layer_stack), win_manage_ops_name(next_o));
-
-	return true;
+    return true;
 }
 
 bool win_manage_close_top_win_try_id_apply(app_ui_win_id_t win_id)
 {
-	if (!app_ui_win_manage_win_is_top(win_id)) {
-		LV_LOG_WARN("win manage close try_id: win_id=%u not top", (unsigned)win_id);
-		return false;
-	}
-	LV_LOG_USER("win manage close try_id: win_id=%u", (unsigned)win_id);
-	return win_manage_close_top_win_apply();
+    if (!app_ui_win_manage_win_is_top(win_id))
+    {
+        LV_LOG_WARN("win manage close try_id: win_id=%u not top", (unsigned)win_id);
+        return false;
+    }
+    LV_LOG_USER("win manage close try_id: win_id=%u", (unsigned)win_id);
+    return win_manage_close_top_win_apply();
 }
 
 void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id)
 {
-	if (app_ui_win_registry_find_ops_by_id(win_id) == NULL) {
-		LV_LOG_WARN("win manage close until: win_id=%u not registered", (unsigned)win_id);
-		return;
-	}
+    if (app_ui_win_registry_find_ops_by_id(win_id) == NULL)
+    {
+        LV_LOG_WARN("win manage close until: win_id=%u not registered", (unsigned)win_id);
+        return;
+    }
 
-	LV_LOG_USER("win manage close until: win_id=%u name=%s depth=%u", (unsigned)win_id,
-		    win_manage_id_name(win_id), (unsigned)app_ui_win_manage_get_win_num());
+    LV_LOG_USER("win manage close until: win_id=%u name=%s depth=%u", (unsigned)win_id,
+                win_manage_id_name(win_id), (unsigned)app_ui_win_manage_get_win_num());
 
-	{
-		const size_t min_keep = s_allow_empty_stack ? 0U : 1U;
+    {
+        const size_t min_keep = s_allow_empty_stack ? 0U : 1U;
 
-		while (app_ui_win_manage_get_win_num() > min_keep &&
-		       app_ui_win_manage_get_top_win_id() != win_id) {
-			if (!win_manage_close_top_win_apply()) {
-				break;
-			}
-		}
-	}
+        while (app_ui_win_manage_get_win_num() > min_keep && app_ui_win_manage_get_top_win_id() != win_id)
+        {
+            if (!win_manage_close_top_win_apply())
+            {
+                break;
+            }
+        }
+    }
 
-	LV_LOG_USER("win manage close until: done win_id=%u name=%s depth=%u", (unsigned)win_id,
-		    win_manage_id_name(win_id), (unsigned)app_ui_win_manage_get_win_num());
+    LV_LOG_USER("win manage close until: done win_id=%u name=%s depth=%u", (unsigned)win_id,
+                win_manage_id_name(win_id), (unsigned)app_ui_win_manage_get_win_num());
 }
 
 size_t app_ui_win_manage_get_win_num(void)
 {
-	return stack_depth(s_ui_layer_stack);
+    return stack_depth(s_ui_layer_stack);
 }
 
 app_ui_win_id_t app_ui_win_manage_get_top_win_id(void)
 {
-	app_ui_win_id_t win_id;
+    app_ui_win_stack_frame_t frame;
 
-	if (!stack_peek(s_ui_layer_stack, (void **)&win_id)) {
-		return APP_UI_WIN_ID_INVALID;
-	}
+    if (!stack_peek_frame(&frame))
+    {
+        return APP_UI_WIN_ID_INVALID;
+    }
 
-	return win_id;
+    return frame.win_id;
 }
 
 app_ui_win_id_t app_ui_win_manage_get_win_id_at(size_t index_from_bottom)
 {
-	app_ui_win_id_t win_id;
+    app_ui_win_stack_frame_t frame;
 
-	if (s_ui_layer_stack == NULL) {
-		return APP_UI_WIN_ID_INVALID;
-	}
+    if (s_ui_layer_stack == NULL)
+    {
+        return APP_UI_WIN_ID_INVALID;
+    }
 
-	if (!stack_lookup(s_ui_layer_stack, index_from_bottom, (void **)&win_id)) {
-		return APP_UI_WIN_ID_INVALID;
-	}
+    if (!stack_lookup_frame(index_from_bottom, &frame))
+    {
+        return APP_UI_WIN_ID_INVALID;
+    }
 
-	return win_id;
+    return frame.win_id;
 }
 
-const char * app_ui_win_manage_get_top_win_name(void)
+const char* app_ui_win_manage_get_top_win_name(void)
 {
-	return app_ui_win_registry_ops_get_name(get_top_win_ops());
+    return app_ui_win_registry_ops_get_name(get_top_win_ops());
 }
 
-const char * app_ui_win_manage_get_win_name_at(size_t index_from_bottom)
+const char* app_ui_win_manage_get_win_name_at(size_t index_from_bottom)
 {
-	app_ui_win_id_t win_id = app_ui_win_manage_get_win_id_at(index_from_bottom);
+    app_ui_win_id_t win_id = app_ui_win_manage_get_win_id_at(index_from_bottom);
 
-	if (win_id >= APP_UI_WIN_ID_COUNT) {
-		return NULL;
-	}
+    if (win_id >= APP_UI_WIN_ID_COUNT)
+    {
+        return NULL;
+    }
 
-	return app_ui_win_registry_get_name(win_id);
+    return app_ui_win_registry_get_name(win_id);
 }
 
 bool app_ui_win_manage_win_is_top(app_ui_win_id_t win_id)
 {
-	return win_id < APP_UI_WIN_ID_COUNT && app_ui_win_manage_get_top_win_id() == win_id;
+    return win_id < APP_UI_WIN_ID_COUNT && app_ui_win_manage_get_top_win_id() == win_id;
 }
 
 bool app_ui_win_manage_win_is_open(app_ui_win_id_t win_id)
 {
-	if (win_id >= APP_UI_WIN_ID_COUNT || s_ui_layer_stack == NULL) {
-		return false;
-	}
+    if (win_id >= APP_UI_WIN_ID_COUNT || s_ui_layer_stack == NULL)
+    {
+        return false;
+    }
 
-	return win_manage_find_stack_index_for_id(win_id) != (size_t)-1;
+    return win_manage_find_stack_index_for_id(win_id) != (size_t)-1;
 }
 
 void app_ui_win_manage_set_allow_empty_stack(bool allow)
 {
-	s_allow_empty_stack = allow;
-	LV_LOG_USER("win manage: allow_empty_stack=%d", allow ? 1 : 0);
+    s_allow_empty_stack = allow;
+    LV_LOG_USER("win manage: allow_empty_stack=%d", allow ? 1 : 0);
 }
 
 bool app_ui_win_manage_get_allow_empty_stack(void)
 {
-	return s_allow_empty_stack;
+    return s_allow_empty_stack;
 }

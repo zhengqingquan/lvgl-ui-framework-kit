@@ -8,16 +8,18 @@
 #define APP_UI_WIN_REGISTRY_LIST_H
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
 /**
  * @brief 界面层 ID（示例；产品覆盖时保留 COUNT 后接 INVALID）
  */
-enum app_ui_win_id {
-	APP_UI_WIN_ID_HOME = 0,
-	APP_UI_WIN_ID_COUNT,	/**< 合法窗口个数（不作 win_id 传参） */
-	APP_UI_WIN_ID_INVALID,	/**< 无效 / 栈空 / 越界 / 无目标 */
+enum app_ui_win_id
+{
+    APP_UI_WIN_ID_HOME = 0,
+    APP_UI_WIN_ID_COUNT, /**< 合法窗口个数（不作 win_id 传参） */
+    APP_UI_WIN_ID_INVALID, /**< 无效 / 栈空 / 越界 / 无目标 */
 };
 
 typedef enum app_ui_win_id app_ui_win_id_t;
