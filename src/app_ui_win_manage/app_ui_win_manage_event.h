@@ -55,6 +55,11 @@ void app_ui_win_manage_get_drop_stats(app_ui_win_manage_drop_stats_t * out);
 void app_ui_win_manage_reset_drop_stats(void);
 
 /**
+ * @brief 累计导航队列满次数（层栈 nav 入队失败时调用）
+ */
+void app_ui_win_manage_drop_note_nav_queue_full(void);
+
+/**
  * @brief 在 LVGL/UI 线程处理已入队事件
  *
  * @param max_count 0 表示处理全部；否则本轮最多处理条数

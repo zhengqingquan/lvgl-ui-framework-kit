@@ -10,7 +10,6 @@
 // 标准库
 #include <errno.h>
 #include <stddef.h>
-#include <string.h>
 
 // 第三方库头文件
 #include "lvgl/lvgl.h"
@@ -65,9 +64,6 @@ static bool win_manage_evt_run_top(const app_ui_event_t * e, app_ui_win_id_t win
 static bool win_manage_evt_run_win(const app_ui_event_t * e, app_ui_win_id_t win_id);
 static bool win_manage_evt_run_broadcast_all(const app_ui_event_t * e, app_ui_win_id_t win_id);
 
-/**
- * @brief 供层栈导航侧累计 nav 队列满次数（定义在本文件，manage.c 声明调用）
- */
 void app_ui_win_manage_drop_note_nav_queue_full(void)
 {
 	s_drop_stats.nav_queue_full++;

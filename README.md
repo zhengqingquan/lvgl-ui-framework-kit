@@ -6,7 +6,7 @@
 
 | 模块 | 说明 |
 |------|------|
-| `app_ui_win_registry` / `app_ui_win_manage` | 窗口登记（`register(id, ops)`）+ 层栈（show / raise / close）；事件 FIFO 见 `app_ui_win_manage_event` |
+| `app_ui_win_registry` / `app_ui_win_manage` | 窗口登记 + 层栈；导航入队见 `*_nav`，事件 FIFO 见 `*_event` |
 | `app_ui_event` + `app_ui_event_defs` | 统一事件载荷与自定义事件码基址 |
 | `app_ui_keys` | 逻辑按键白名单 → 投递栈顶 `on_event` |
 | `app_ui_logical_deliver_stack` | 同步投递链环路检测 |
