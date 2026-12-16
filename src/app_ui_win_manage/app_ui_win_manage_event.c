@@ -10,6 +10,7 @@
 // 标准库
 #include <errno.h>
 #include <stddef.h>
+#include <string.h>
 
 #if !defined(APP_UI_EVENT_NO_MUTEX)
 // 操作系统/系统头文件
@@ -20,6 +21,7 @@
 #include "lvgl/lvgl.h"
 
 // 项目其他头文件
+#include "app_ui_event/app_ui_event.h"
 #include "app_ui_logical_deliver_stack/app_ui_logical_deliver_stack.h"
 #include "app_ui_win_manage/app_ui_win_manage.h"
 #include "app_ui_win_registry/app_ui_win_registry.h"
@@ -47,11 +49,14 @@ enum win_manage_evt_kind
 typedef enum win_manage_evt_kind win_manage_evt_kind_t;
 
 /**
- * @brief 入队消息：事件载荷 + 路由种类 + 目标 win_id
+ * @brief 入队消息：事件载荷（含参体副本缓冲）+ 路由种类 + 目标 win_id
+ *
+ * 出队后须将 ev.evt_param 指回本项 param_buf（len>0 时），因入队 memcpy 后指针仍指向入队时栈上缓冲。
  */
 typedef struct win_manage_evt_msg
 {
-    app_ui_event_t ev; /**< 事件副本 */
+    app_ui_event_t ev; /**< 事件副本；len>0 时 evt_param 在 fixup 后指向 param_buf */
+    uint8_t param_buf[APP_UI_EVENT_PARAM_MAX]; /**< evt_param 浅拷贝缓冲 */
     win_manage_evt_kind_t kind; /**< 分发路由 */
     app_ui_win_id_t win_id; /**< WIN 路由时的目标 ID */
 } win_manage_evt_msg_t;
@@ -276,9 +281,69 @@ static app_ui_win_id_t win_manage_evt_enqueue_target_win_id(const win_manage_evt
 }
 
 /**
- * @brief 将消息入队（含逻辑投递栈去重）
+ * @brief 出队后修正 evt_param 指向本消息内 param_buf
  *
- * @param msg_in 入队消息
+ * @param msg 出队消息
+ */
+static void win_manage_evt_msg_fixup_param_ptr(win_manage_evt_msg_t* msg)
+{
+    if (msg == NULL || msg->ev.evt_param_len == 0U)
+    {
+        return;
+    }
+
+    msg->ev.evt_param = msg->param_buf;
+}
+
+/**
+ * @brief 由调用方事件填充入队消息（len>0 时浅拷贝到 param_buf）
+ *
+ * @param msg 输出消息
+ * @param e 调用方事件
+ * @param kind 路由种类
+ * @param win_id WIN 路由目标；其余路由可为 INVALID
+ *
+ * @return 参数合法 true
+ */
+static bool win_manage_evt_msg_fill(win_manage_evt_msg_t* msg, const app_ui_event_t* e,
+                                    win_manage_evt_kind_t kind, app_ui_win_id_t win_id)
+{
+    if (msg == NULL || e == NULL)
+    {
+        return false;
+    }
+
+    if (e->evt_param == NULL && e->evt_param_len != 0U)
+    {
+        LV_LOG_WARN("win manage event: evt_param NULL but len=%u", (unsigned)e->evt_param_len);
+        return false;
+    }
+
+    if ((size_t)e->evt_param_len > (size_t)APP_UI_EVENT_PARAM_MAX)
+    {
+        LV_LOG_WARN("win manage event: evt_param_len=%u > max=%u", (unsigned)e->evt_param_len,
+                    (unsigned)APP_UI_EVENT_PARAM_MAX);
+        return false;
+    }
+
+    memset(msg, 0, sizeof(*msg));
+    msg->ev = *e;
+    msg->kind = kind;
+    msg->win_id = win_id;
+
+    if (e->evt_param_len > 0U)
+    {
+        memcpy(msg->param_buf, e->evt_param, (size_t)e->evt_param_len);
+        msg->ev.evt_param = msg->param_buf;
+    }
+
+    return true;
+}
+
+/**
+ * @brief 将已填充消息入队（含逻辑投递栈去重）；失败不接管 release
+ *
+ * @param msg_in 入队消息（param 已拷入 param_buf）
  *
  * @return 入队成功 true
  */
@@ -330,6 +395,28 @@ static bool win_manage_evt_enqueue_msg(const win_manage_evt_msg_t* msg_in)
                     (unsigned)jx_queue_get_overflow_count(s_evt_queue));
     }
     return ok;
+}
+
+/**
+ * @brief 校验、填充并入队
+ *
+ * @param e 调用方事件
+ * @param kind 路由种类
+ * @param win_id WIN 路由目标
+ *
+ * @return 入队成功 true
+ */
+static bool win_manage_evt_post(const app_ui_event_t* e, win_manage_evt_kind_t kind,
+                                app_ui_win_id_t win_id)
+{
+    win_manage_evt_msg_t msg;
+
+    if (!win_manage_evt_msg_fill(&msg, e, kind, win_id))
+    {
+        return false;
+    }
+
+    return win_manage_evt_enqueue_msg(&msg);
 }
 
 bool app_ui_win_manage_event_init(void)
@@ -387,14 +474,32 @@ void app_ui_win_manage_event_deinit(void)
         return;
     }
 
-    if (win_manage_evt_lock())
+    for (;;)
     {
-        jx_queue_reset(s_evt_queue);
+        win_manage_evt_msg_t msg;
+        bool dequeued;
+
+        if (!win_manage_evt_lock())
+        {
+            LV_LOG_WARN("win manage event: deinit lock skipped");
+            break;
+        }
+
+        if (jx_queue_is_empty(s_evt_queue))
+        {
+            win_manage_evt_unlock();
+            break;
+        }
+
+        dequeued = jx_queue_dequeue(s_evt_queue, (void**)&msg);
         win_manage_evt_unlock();
-    }
-    else
-    {
-        LV_LOG_WARN("win manage event: deinit lock skipped");
+        if (!dequeued)
+        {
+            break;
+        }
+
+        win_manage_evt_msg_fixup_param_ptr(&msg);
+        app_ui_event_release_param(&msg.ev);
     }
 
     jx_queue_destroy(s_evt_queue);
@@ -490,7 +595,9 @@ uint32_t app_ui_win_manage_event_process(uint32_t max_count)
             break;
         }
 
+        win_manage_evt_msg_fixup_param_ptr(&msg);
         win_manage_evt_dispatch_by_kind(&msg);
+        app_ui_event_release_param(&msg.ev);
     }
 
     return (uint32_t)i;
@@ -537,17 +644,7 @@ static bool win_manage_evt_run_top_down(const app_ui_event_t* e, app_ui_win_id_t
 
 bool app_ui_win_manage_event_post_top_down(const app_ui_event_t* e)
 {
-    win_manage_evt_msg_t msg;
-
-    if (e == NULL)
-    {
-        return false;
-    }
-
-    msg.ev = *e;
-    msg.kind = WIN_MANAGE_EVT_TOP_DOWN;
-    msg.win_id = APP_UI_WIN_ID_INVALID;
-    return win_manage_evt_enqueue_msg(&msg);
+    return win_manage_evt_post(e, WIN_MANAGE_EVT_TOP_DOWN, APP_UI_WIN_ID_INVALID);
 }
 
 /**
@@ -575,17 +672,7 @@ static bool win_manage_evt_run_top(const app_ui_event_t* e, app_ui_win_id_t win_
 
 bool app_ui_win_manage_event_post_top(const app_ui_event_t* e)
 {
-    win_manage_evt_msg_t msg;
-
-    if (e == NULL)
-    {
-        return false;
-    }
-
-    msg.ev = *e;
-    msg.kind = WIN_MANAGE_EVT_TOP;
-    msg.win_id = APP_UI_WIN_ID_INVALID;
-    return win_manage_evt_enqueue_msg(&msg);
+    return win_manage_evt_post(e, WIN_MANAGE_EVT_TOP, APP_UI_WIN_ID_INVALID);
 }
 
 /**
@@ -613,17 +700,12 @@ static bool win_manage_evt_run_win(const app_ui_event_t* e, app_ui_win_id_t win_
 
 bool app_ui_win_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event_t* e)
 {
-    win_manage_evt_msg_t msg;
-
     if (e == NULL || win_id >= APP_UI_WIN_ID_COUNT)
     {
         return false;
     }
 
-    msg.ev = *e;
-    msg.kind = WIN_MANAGE_EVT_WIN;
-    msg.win_id = win_id;
-    return win_manage_evt_enqueue_msg(&msg);
+    return win_manage_evt_post(e, WIN_MANAGE_EVT_WIN, win_id);
 }
 
 /**
@@ -668,15 +750,5 @@ static bool win_manage_evt_run_broadcast_all(const app_ui_event_t* e, app_ui_win
 
 bool app_ui_win_manage_event_post_broadcast_all(const app_ui_event_t* e)
 {
-    win_manage_evt_msg_t msg;
-
-    if (e == NULL)
-    {
-        return false;
-    }
-
-    msg.ev = *e;
-    msg.kind = WIN_MANAGE_EVT_BROADCAST;
-    msg.win_id = APP_UI_WIN_ID_INVALID;
-    return win_manage_evt_enqueue_msg(&msg);
+    return win_manage_evt_post(e, WIN_MANAGE_EVT_BROADCAST, APP_UI_WIN_ID_INVALID);
 }

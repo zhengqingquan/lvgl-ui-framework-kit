@@ -45,8 +45,10 @@ typedef void (*app_ui_win_open_args_release_fn)(app_ui_win_id_t win_id, void* op
  * 未打开则入队压栈；已打开则入队：覆写栈项内 open_args 并 on_activate（已顶亦同；非顶先抬升）。
  * 宿主须在每次 lv_timer_handler() 之后调用 app_ui_win_manage_deferred_process()。
  * open_args 在入队时浅拷贝；局部结构体可安全传入。不重跑 on_create。
- * release_fn 非 NULL 时：本函数返回 true 后深层资源交由层栈托管，记在本栈项；
- * 覆写成功后释放旧参、on_destroy 后释放本栈项参、入栈失败则释放本次新参。失败入队则仍归调用方。
+ * release_fn 非 NULL 时：
+ * - 返回 true：深层资源交层栈托管（记在本栈项）；覆写成功后释旧参、on_destroy 后释本项参；
+ *   apply 入栈失败则由框架释本次新参；
+ * - 返回 false（未登记 / 参数非法 / 队列满等）：框架不调用 release_fn，仍归调用方，须自行释放。
  *
  * @param win_id 窗口 ID
  * @param open_args 打开参数；可为 NULL（此时 open_args_len 须为 0）
@@ -54,7 +56,7 @@ typedef void (*app_ui_win_open_args_release_fn)(app_ui_win_id_t win_id, void* op
  * @param release_fn 深层资源释放；可为 NULL（纯值参或不托管）
  * @param release_user_data 传给 release_fn；可为 NULL
  *
- * @return 接受请求 true，失败 false（未登记 / 参数非法 / 队列满等）
+ * @return 接受请求 true；失败 false（框架不释）
  */
 bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, const void* open_args,
                                 size_t open_args_len,

@@ -28,12 +28,14 @@ extern "C"
 bool app_ui_win_manage_event_init(void);
 
 /**
- * @brief 释放事件队列
+ * @brief 释放事件队列（出队剩余项并调用各事件的 release_fn）
  */
 void app_ui_win_manage_event_deinit(void);
 
 /**
  * @brief 在 LVGL/UI 线程处理已入队事件
+ *
+ * 每条分发结束后调用该事件的 release_fn（若有）。
  *
  * @param max_count 0 表示处理全部；否则本轮最多处理条数
  *
@@ -44,37 +46,47 @@ uint32_t app_ui_win_manage_event_process(uint32_t max_count);
 /**
  * @brief 投递事件：仅栈顶窗口
  *
+ * evt_param_len>0 时入队浅拷贝。release_fn 非 NULL 时：
+ * - 返回 true：深层资源交 FIFO 托管，分发结束 / deinit 清队时由框架调用 release_fn；
+ * - 返回 false：框架不调用 release_fn，仍归调用方，须自行 app_ui_event_release_param。
+ *
  * @param e 事件载荷
  *
- * @return 入队成功 true
+ * @return 入队成功 true；参数非法 / 环去重拒收 / 队列满等为 false
  */
 bool app_ui_win_manage_event_post_top(const app_ui_event_t* e);
 
 /**
  * @brief 投递事件：自栈顶向栈底传播，直至某层 on_event 返回 true
  *
+ * 浅拷贝与 release_fn 托管语义同 post_top（false 时框架不释）。
+ *
  * @param e 事件载荷
  *
- * @return 入队成功 true
+ * @return 入队成功 true；失败 false（框架不释）
  */
 bool app_ui_win_manage_event_post_top_down(const app_ui_event_t* e);
 
 /**
  * @brief 投递事件：指定已打开窗口
  *
+ * 浅拷贝与 release_fn 托管语义同 post_top（false 时框架不释）。
+ *
  * @param win_id 目标窗口 ID
  * @param e 事件载荷
  *
- * @return 入队成功 true
+ * @return 入队成功 true；失败 false（框架不释）
  */
 bool app_ui_win_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event_t* e);
 
 /**
  * @brief 投递事件：栈内每一层均调用 on_event（不因 true 停止）
  *
+ * 浅拷贝与 release_fn 托管语义同 post_top（false 时框架不释）。
+ *
  * @param e 事件载荷
  *
- * @return 入队成功 true
+ * @return 入队成功 true；失败 false（框架不释）
  */
 bool app_ui_win_manage_event_post_broadcast_all(const app_ui_event_t* e);
 
@@ -85,9 +97,9 @@ bool app_ui_win_manage_event_post_broadcast_all(const app_ui_event_t* e);
  */
 typedef struct app_ui_win_manage_drop_stats
 {
-	uint32_t event_queue_full;	  /**< 事件 FIFO 满，拒收入队 */
-	uint32_t event_ring_dedup;	  /**< logical_deliver 判定环，丢弃入队 */
-	uint32_t deferred_queue_full; /**< 窗口界面变更队列满，拒收 show/close */
+    uint32_t event_queue_full; /**< 事件 FIFO 满，拒收入队 */
+    uint32_t event_ring_dedup; /**< logical_deliver 判定环，丢弃入队 */
+    uint32_t deferred_queue_full; /**< 窗口界面变更队列满，拒收 show/close */
 } app_ui_win_manage_drop_stats_t;
 
 /**

@@ -7,13 +7,16 @@
 // 源文件对应的头文件
 #include "app_ui_logical_deliver_stack/app_ui_logical_deliver_stack.h"
 
+// 标准库
+#include <string.h>
+
 // 第三方库头文件
 #include "lvgl/lvgl.h"
 
 // 项目其他头文件
 #include "jx_stack.h"
 
-static stack_t * s_deliver_win_stack;
+static stack_t* s_deliver_win_stack;
 static app_ui_event_t s_chain_root;
 static bool s_chain_root_valid;
 
@@ -42,14 +45,14 @@ static bool logical_deliver_stack_ensure(void)
 }
 
 /**
- * @brief 比较两事件载荷是否相同（kind/code/key 或 evt_param）
+ * @brief 比较两事件载荷是否相同（忽略 release_fn / release_user_data）
  *
  * @param a 事件 a
  * @param b 事件 b
  *
  * @return 载荷相同返回 true
  */
-static bool logical_deliver_evt_same_payload(const app_ui_event_t * a, const app_ui_event_t * b)
+static bool logical_deliver_evt_same_payload(const app_ui_event_t* a, const app_ui_event_t* b)
 {
     if (a == NULL || b == NULL)
     {
@@ -64,6 +67,20 @@ static bool logical_deliver_evt_same_payload(const app_ui_event_t * a, const app
     if (app_ui_event_is_lv_key(a))
     {
         return a->key == b->key;
+    }
+
+    if (a->evt_param_len != b->evt_param_len)
+    {
+        return false;
+    }
+
+    if (a->evt_param_len > 0U)
+    {
+        if (a->evt_param == NULL || b->evt_param == NULL)
+        {
+            return false;
+        }
+        return memcmp(a->evt_param, b->evt_param, (size_t)a->evt_param_len) == 0;
     }
 
     return a->evt_param == b->evt_param;
@@ -91,7 +108,7 @@ static bool logical_deliver_chain_has_win(app_ui_win_id_t win_id)
     {
         app_ui_win_id_t on_stack;
 
-        if (!stack_lookup(s_deliver_win_stack, i, (void **)&on_stack))
+        if (!stack_lookup(s_deliver_win_stack, i, (void**)&on_stack))
         {
             continue;
         }
@@ -115,7 +132,7 @@ bool app_ui_logical_deliver_stack_is_active(void)
     return stack_depth(s_deliver_win_stack) > 0U;
 }
 
-bool app_ui_logical_deliver_stack_enter(app_ui_win_id_t win_id, const app_ui_event_t * chain_root)
+bool app_ui_logical_deliver_stack_enter(app_ui_win_id_t win_id, const app_ui_event_t* chain_root)
 {
     if (win_id >= APP_UI_WIN_ID_COUNT)
     {
@@ -132,7 +149,7 @@ bool app_ui_logical_deliver_stack_enter(app_ui_win_id_t win_id, const app_ui_eve
         s_chain_root_valid = false;
         if (chain_root != NULL)
         {
-            s_chain_root       = *chain_root;
+            s_chain_root = *chain_root;
             s_chain_root_valid = true;
         }
     }
@@ -172,8 +189,8 @@ void app_ui_logical_deliver_stack_leave(void)
 }
 
 bool app_ui_logical_deliver_stack_should_drop_enqueue(bool route_revisits_chain,
-                                                   app_ui_win_id_t target_win_id,
-                                                   const app_ui_event_t * enqueue_ev)
+                                                      app_ui_win_id_t target_win_id,
+                                                      const app_ui_event_t* enqueue_ev)
 {
     size_t depth;
 

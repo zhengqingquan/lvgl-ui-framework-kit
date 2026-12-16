@@ -7,6 +7,7 @@
 #include "demo_wins.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "lvgl/lvgl.h"
 
@@ -52,11 +53,10 @@ static void on_post_top_down(lv_event_t* e)
     app_ui_event_t ev;
 
     (void)e;
+    memset(&ev, 0, sizeof(ev));
     ev.evt_kind = APP_UI_EVENT_KIND_APP;
     ev.evt_code = (uint32_t)APP_UI_EVENT_STATUS_MSG;
     ev.evt_param = (void*)"top_down reached Settings (if not eaten above)";
-    ev.key = 0;
-    ev.src = NULL;
     (void)app_ui_win_manage_event_post_top_down(&ev);
     demo_ui_set_banner("Posted STATUS_MSG via top_down");
 }

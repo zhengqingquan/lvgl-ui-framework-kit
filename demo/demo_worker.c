@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 
 #include <pthread.h>
@@ -26,11 +27,10 @@ static void worker_on_ui(void *user_data)
 	app_ui_event_t ev;
 	unsigned n = (unsigned)(uintptr_t)user_data;
 
+	memset(&ev, 0, sizeof(ev));
 	ev.evt_kind = APP_UI_EVENT_KIND_APP;
 	ev.evt_code = (uint32_t)APP_UI_EVENT_WORKER_TICK;
 	ev.evt_param = (void *)(uintptr_t)n;
-	ev.key = 0;
-	ev.src = NULL;
 
 	/* 广播：Home/About 等打开层都能刷新计数 */
 	(void)app_ui_win_manage_event_post_broadcast_all(&ev);

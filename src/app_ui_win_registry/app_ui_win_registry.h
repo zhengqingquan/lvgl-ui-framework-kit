@@ -35,7 +35,7 @@ typedef struct app_ui_win_registry_ops
     void (*on_activate)(app_ui_win_id_t win_id, const void* open_args); /**< 成为栈顶；含再次 show 换参 */
     void (*on_deactivate)(app_ui_win_id_t win_id, const void* open_args); /**< 失去栈顶 */
     void (*on_destroy)(app_ui_win_id_t win_id, const void* open_args); /**< 出栈销毁前 */
-    bool (*on_event)(const app_ui_event_t* e); /**< true=已处理；top_down 投递遇 true 停止向下 */
+    bool (*on_event)(const app_ui_event_t* e); /**< true=已处理；勿释放 evt_param；top_down 遇 true 停止 */
     const char* win_name; /**< 逻辑名；允许重名；可为 NULL */
 } app_ui_win_registry_ops_t;
 
