@@ -16,7 +16,8 @@
 #include "app_ui_win_registry/app_ui_win_registry_list.h"
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
 /**
@@ -32,29 +33,6 @@ bool app_ui_win_manage_event_init(void);
 void app_ui_win_manage_event_deinit(void);
 
 /**
- * @brief 窗口管理丢弃计数（队列满拒收 / 环检测丢弃等，便于排障）
- *
- * 队列满策略仍为拒收新项；本结构只做累计观测，溢出自然回绕。
- */
-typedef struct app_ui_win_manage_drop_stats {
-	uint32_t event_queue_full; /**< 事件 FIFO 满，拒收入队 */
-	uint32_t event_ring_dedup; /**< logical_deliver 判定环，丢弃入队 */
-	uint32_t deferred_queue_full; /**< 推迟改栈队列满，拒收 show/close */
-} app_ui_win_manage_drop_stats_t;
-
-/**
- * @brief 读取丢弃计数快照
- *
- * @param out 输出；为 NULL 时无操作
- */
-void app_ui_win_manage_get_drop_stats(app_ui_win_manage_drop_stats_t * out);
-
-/**
- * @brief 将丢弃计数清零（含事件队列满、推迟改栈队列满与环检测）
- */
-void app_ui_win_manage_reset_drop_stats(void);
-
-/**
  * @brief 在 LVGL/UI 线程处理已入队事件
  *
  * @param max_count 0 表示处理全部；否则本轮最多处理条数
@@ -64,22 +42,22 @@ void app_ui_win_manage_reset_drop_stats(void);
 uint32_t app_ui_win_manage_event_process(uint32_t max_count);
 
 /**
- * @brief 投递事件：自栈顶向栈底传播，直至某层 on_event 返回 true
- *
- * @param e 事件载荷
- *
- * @return 入队成功 true
- */
-bool app_ui_win_manage_event_post_top_down(const app_ui_event_t * e);
-
-/**
  * @brief 投递事件：仅栈顶窗口
  *
  * @param e 事件载荷
  *
  * @return 入队成功 true
  */
-bool app_ui_win_manage_event_post_top(const app_ui_event_t * e);
+bool app_ui_win_manage_event_post_top(const app_ui_event_t* e);
+
+/**
+ * @brief 投递事件：自栈顶向栈底传播，直至某层 on_event 返回 true
+ *
+ * @param e 事件载荷
+ *
+ * @return 入队成功 true
+ */
+bool app_ui_win_manage_event_post_top_down(const app_ui_event_t* e);
 
 /**
  * @brief 投递事件：指定已打开窗口
@@ -89,7 +67,7 @@ bool app_ui_win_manage_event_post_top(const app_ui_event_t * e);
  *
  * @return 入队成功 true
  */
-bool app_ui_win_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event_t * e);
+bool app_ui_win_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event_t* e);
 
 /**
  * @brief 投递事件：栈内每一层均调用 on_event（不因 true 停止）
@@ -98,7 +76,31 @@ bool app_ui_win_manage_event_post_win(app_ui_win_id_t win_id, const app_ui_event
  *
  * @return 入队成功 true
  */
-bool app_ui_win_manage_event_post_broadcast_all(const app_ui_event_t * e);
+bool app_ui_win_manage_event_post_broadcast_all(const app_ui_event_t* e);
+
+/**
+ * @brief 窗口管理丢弃计数（队列满拒收 / 环检测丢弃等，便于排障）
+ *
+ * 队列满策略仍为拒收新项；本结构只做累计观测，溢出自然回绕。
+ */
+typedef struct app_ui_win_manage_drop_stats
+{
+	uint32_t event_queue_full;	  /**< 事件 FIFO 满，拒收入队 */
+	uint32_t event_ring_dedup;	  /**< logical_deliver 判定环，丢弃入队 */
+	uint32_t deferred_queue_full; /**< 推迟改栈队列满，拒收 show/close */
+} app_ui_win_manage_drop_stats_t;
+
+/**
+ * @brief 读取丢弃计数快照
+ *
+ * @param out 输出；为 NULL 时无操作
+ */
+void app_ui_win_manage_get_drop_stats(app_ui_win_manage_drop_stats_t* out);
+
+/**
+ * @brief 将丢弃计数清零（含事件队列满、推迟改栈队列满与环检测）
+ */
+void app_ui_win_manage_reset_drop_stats(void);
 
 #ifdef __cplusplus
 }

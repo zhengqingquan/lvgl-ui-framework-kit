@@ -17,19 +17,32 @@
 #include "lvgl/lvgl.h"
 
 // 项目其他头文件
-#include "app_ui_win_manage/app_ui_win_manage_deferred.h"
 #include "app_ui_win_registry/app_ui_win_registry.h"
 #include "jx_stack.h"
+
+#ifndef APP_UI_WIN_LAYER_STACK_CAPACITY
+#define APP_UI_WIN_LAYER_STACK_CAPACITY 16U
+#endif
 
 /**
  * @brief 层栈帧：打开时绑定的 id 与 open_args 副本
  */
 typedef struct app_ui_win_stack_frame
 {
-	app_ui_win_id_t win_id;			/**< 窗口 ID */
-	uint8_t open_args_len;			/**< 打开参数字节数；0 表示无参 */
-	uint8_t open_args[APP_UI_WIN_OPEN_ARGS_MAX]; /**< show_win 入队时拷贝的参数 */
+    app_ui_win_id_t win_id; /**< 窗口 ID */
+    uint8_t open_args_len; /**< 打开参数字节数；0 表示无参 */
+    uint8_t open_args[APP_UI_WIN_OPEN_ARGS_MAX]; /**< show_win 入队时拷贝的参数 */
 } app_ui_win_stack_frame_t;
+
+/**
+ * @brief 全局窗口层级栈（元素为 app_ui_win_stack_frame_t，延迟初始化）
+ */
+static stack_t* s_ui_layer_stack;
+
+/**
+ * @brief 是否允许 close 到空栈（默认 false，保留至少一层）
+ */
+static bool s_allow_empty_stack;
 
 /**
  * @brief 帧内 open_args 指针；无参时为 NULL
@@ -67,18 +80,6 @@ static const char* win_manage_id_name(app_ui_win_id_t win_id)
     return name != NULL ? name : "?";
 }
 
-#define APP_UI_WIN_LAYER_STACK_CAP 16
-
-/**
- * @brief 全局窗口层级栈（元素为 app_ui_win_stack_frame_t，延迟初始化）
- */
-static stack_t* s_ui_layer_stack;
-
-/**
- * @brief 是否允许 close 到空栈（默认 false，保留至少一层）
- */
-static bool s_allow_empty_stack;
-
 /**
  * @brief 确保层栈已初始化（首次使用时创建）
  *
@@ -92,16 +93,16 @@ static bool layer_stack_ensure(void)
     }
 
     s_ui_layer_stack =
-        stack_create(APP_UI_WIN_LAYER_STACK_CAP, sizeof(app_ui_win_stack_frame_t));
+        stack_create(APP_UI_WIN_LAYER_STACK_CAPACITY, sizeof(app_ui_win_stack_frame_t));
     if (s_ui_layer_stack != NULL)
     {
-        LV_LOG_USER("win manage: layer stack created, cap=%u",
-                    (unsigned)APP_UI_WIN_LAYER_STACK_CAP);
+        LV_LOG_USER("win manage: layer stack created, capacity=%u",
+                    (unsigned)APP_UI_WIN_LAYER_STACK_CAPACITY);
     }
     else
     {
-        LV_LOG_WARN("win manage: layer stack create failed, cap=%u",
-                    (unsigned)APP_UI_WIN_LAYER_STACK_CAP);
+        LV_LOG_WARN("win manage: layer stack create failed, capacity=%u",
+                    (unsigned)APP_UI_WIN_LAYER_STACK_CAPACITY);
     }
     return s_ui_layer_stack != NULL;
 }
@@ -515,6 +516,11 @@ size_t app_ui_win_manage_get_win_num(void)
     return stack_depth(s_ui_layer_stack);
 }
 
+size_t app_ui_win_manage_get_stack_capacity(void)
+{
+    return (size_t)APP_UI_WIN_LAYER_STACK_CAPACITY;
+}
+
 app_ui_win_id_t app_ui_win_manage_get_top_win_id(void)
 {
     app_ui_win_stack_frame_t frame;
@@ -542,6 +548,53 @@ app_ui_win_id_t app_ui_win_manage_get_win_id_at(size_t index_from_bottom)
     }
 
     return frame.win_id;
+}
+
+app_ui_win_id_t app_ui_win_manage_get_win_id_above(app_ui_win_id_t win_id, size_t steps)
+{
+    size_t index;
+    size_t depth;
+    size_t target;
+
+    if (steps == 0U || win_id >= APP_UI_WIN_ID_COUNT || s_ui_layer_stack == NULL)
+    {
+        return APP_UI_WIN_ID_INVALID;
+    }
+
+    index = win_manage_find_stack_index_for_id(win_id);
+    if (index == (size_t)-1)
+    {
+        return APP_UI_WIN_ID_INVALID;
+    }
+
+    depth = stack_depth(s_ui_layer_stack);
+    if (steps > depth - 1U - index)
+    {
+        return APP_UI_WIN_ID_INVALID;
+    }
+
+    target = index + steps;
+    return app_ui_win_manage_get_win_id_at(target);
+}
+
+app_ui_win_id_t app_ui_win_manage_get_win_id_below(app_ui_win_id_t win_id, size_t steps)
+{
+    size_t index;
+    size_t target;
+
+    if (steps == 0U || win_id >= APP_UI_WIN_ID_COUNT || s_ui_layer_stack == NULL)
+    {
+        return APP_UI_WIN_ID_INVALID;
+    }
+
+    index = win_manage_find_stack_index_for_id(win_id);
+    if (index == (size_t)-1 || steps > index)
+    {
+        return APP_UI_WIN_ID_INVALID;
+    }
+
+    target = index - steps;
+    return app_ui_win_manage_get_win_id_at(target);
 }
 
 const char* app_ui_win_manage_get_top_win_name(void)

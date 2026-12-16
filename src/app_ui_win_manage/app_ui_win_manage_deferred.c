@@ -20,12 +20,9 @@
 #include "app_ui_win_registry/app_ui_win_registry.h"
 #include "jx_queue.h"
 
-/* 层栈 apply：定义在 app_ui_win_manage.c */
-bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
-                               size_t open_args_len);
-bool win_manage_close_top_win_apply(void);
-bool win_manage_close_top_win_try_id_apply(app_ui_win_id_t win_id);
-void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id);
+#ifndef APP_UI_DEFERRED_QUEUE_CAPACITY
+#define APP_UI_DEFERRED_QUEUE_CAPACITY 8U
+#endif
 
 typedef enum
 {
@@ -40,15 +37,18 @@ typedef enum
  */
 typedef struct
 {
-	app_ui_deferred_op_t op;			 /**< 推迟操作 */
-	app_ui_win_id_t win_id;				 /**< 目标窗口 ID */
-	uint8_t open_args_len;				 /**< SHOW：拷贝长度；其余 op 为 0 */
-	uint8_t open_args[APP_UI_WIN_OPEN_ARGS_MAX]; /**< SHOW：打开参数副本 */
+    app_ui_deferred_op_t op; /**< 推迟操作 */
+    app_ui_win_id_t win_id; /**< 目标窗口 ID */
+    uint8_t open_args_len; /**< SHOW：拷贝长度；其余 op 为 0 */
+    uint8_t open_args[APP_UI_WIN_OPEN_ARGS_MAX]; /**< SHOW：打开参数副本 */
 } app_ui_deferred_req_t;
 
-#ifndef APP_UI_DEFERRED_QUEUE_CAP
-#define APP_UI_DEFERRED_QUEUE_CAP 8U
-#endif
+/* 层栈 apply：定义在 app_ui_win_manage.c */
+bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
+                               size_t open_args_len);
+bool win_manage_close_top_win_apply(void);
+bool win_manage_close_top_win_try_id_apply(app_ui_win_id_t win_id);
+void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id);
 
 static jx_queue_t* s_deferred_queue;
 static bool s_deferred_processing;
@@ -66,16 +66,16 @@ static bool win_manage_deferred_queue_ensure(void)
     }
 
     s_deferred_queue =
-        jx_queue_create((size_t)APP_UI_DEFERRED_QUEUE_CAP, sizeof(app_ui_deferred_req_t));
+        jx_queue_create((size_t)APP_UI_DEFERRED_QUEUE_CAPACITY, sizeof(app_ui_deferred_req_t));
     if (s_deferred_queue == NULL)
     {
         LV_LOG_WARN("win manage deferred: jx_queue_create failed, cap=%u",
-                    (unsigned)APP_UI_DEFERRED_QUEUE_CAP);
+                    (unsigned)APP_UI_DEFERRED_QUEUE_CAPACITY);
         return false;
     }
 
     LV_LOG_USER("win manage deferred queue init cap=%u",
-                (unsigned)APP_UI_DEFERRED_QUEUE_CAP);
+                (unsigned)APP_UI_DEFERRED_QUEUE_CAPACITY);
     return true;
 }
 
