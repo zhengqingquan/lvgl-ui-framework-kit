@@ -39,7 +39,7 @@ void app_ui_win_manage_event_deinit(void);
 typedef struct app_ui_win_manage_drop_stats {
 	uint32_t event_queue_full; /**< 事件 FIFO 满，拒收入队 */
 	uint32_t event_ring_dedup; /**< logical_deliver 判定环，丢弃入队 */
-	uint32_t nav_queue_full;   /**< 导航队列满，拒收 show/close */
+	uint32_t deferred_queue_full; /**< 推迟改栈队列满，拒收 show/close */
 } app_ui_win_manage_drop_stats_t;
 
 /**
@@ -55,9 +55,9 @@ void app_ui_win_manage_get_drop_stats(app_ui_win_manage_drop_stats_t * out);
 void app_ui_win_manage_reset_drop_stats(void);
 
 /**
- * @brief 累计导航队列满次数（层栈 nav 入队失败时调用）
+ * @brief 累计推迟改栈队列满次数（deferred 入队失败时调用）
  */
-void app_ui_win_manage_drop_note_nav_queue_full(void);
+void app_ui_win_manage_drop_note_deferred_queue_full(void);
 
 /**
  * @brief 在 LVGL/UI 线程处理已入队事件

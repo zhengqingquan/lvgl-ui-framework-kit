@@ -1,11 +1,11 @@
 /**
- * @file app_ui_win_manage_nav.c
+ * @file app_ui_win_manage_deferred.c
  *
- * @brief 窗口导航队列：show/close 入队，nav_process 出队后调层栈 apply
+ * @brief 窗口推迟改栈队列：show/close 入队，deferred_process 出队后调层栈 apply
  */
 
 // 源文件对应的头文件
-#include "app_ui_win_manage/app_ui_win_manage_nav.h"
+#include "app_ui_win_manage/app_ui_win_manage_deferred.h"
 
 // 标准库
 #include <stddef.h>
@@ -25,74 +25,76 @@ bool win_manage_close_top_win_try_id_apply(app_ui_win_id_t win_id);
 void win_manage_close_win_until_top_is_apply(app_ui_win_id_t win_id);
 
 typedef enum {
-	APP_UI_NAV_SHOW = 0,
-	APP_UI_NAV_CLOSE_TOP,
-	APP_UI_NAV_CLOSE_TRY_ID,
-	APP_UI_NAV_CLOSE_UNTIL
-} app_ui_nav_op_t;
+	APP_UI_DEFERRED_SHOW = 0,
+	APP_UI_DEFERRED_CLOSE_TOP,
+	APP_UI_DEFERRED_CLOSE_TRY_ID,
+	APP_UI_DEFERRED_CLOSE_UNTIL
+} app_ui_deferred_op_t;
 
 typedef struct {
-	app_ui_nav_op_t op;
+	app_ui_deferred_op_t op;
 	app_ui_win_id_t win_id;
 	void * user_data;
-} app_ui_nav_req_t;
+} app_ui_deferred_req_t;
 
-#ifndef APP_UI_NAV_QUEUE_CAP
-#define APP_UI_NAV_QUEUE_CAP 8U
+#ifndef APP_UI_DEFERRED_QUEUE_CAP
+#define APP_UI_DEFERRED_QUEUE_CAP 8U
 #endif
 
-static jx_queue_t * s_nav_queue;
-static bool s_nav_processing;
+static jx_queue_t * s_deferred_queue;
+static bool s_deferred_processing;
 
 /**
- * @brief 确保导航队列已创建
+ * @brief 确保推迟改栈队列已创建
  *
  * @return 队列可用 true
  */
-static bool win_manage_nav_queue_ensure(void)
+static bool win_manage_deferred_queue_ensure(void)
 {
-	if (s_nav_queue != NULL) {
+	if (s_deferred_queue != NULL) {
 		return true;
 	}
 
-	s_nav_queue = jx_queue_create((size_t)APP_UI_NAV_QUEUE_CAP, sizeof(app_ui_nav_req_t));
-	if (s_nav_queue == NULL) {
-		LV_LOG_WARN("win manage nav: jx_queue_create failed, cap=%u",
-			    (unsigned)APP_UI_NAV_QUEUE_CAP);
+	s_deferred_queue =
+		jx_queue_create((size_t)APP_UI_DEFERRED_QUEUE_CAP, sizeof(app_ui_deferred_req_t));
+	if (s_deferred_queue == NULL) {
+		LV_LOG_WARN("win manage deferred: jx_queue_create failed, cap=%u",
+			    (unsigned)APP_UI_DEFERRED_QUEUE_CAP);
 		return false;
 	}
 
-	LV_LOG_USER("win manage nav queue init cap=%u", (unsigned)APP_UI_NAV_QUEUE_CAP);
+	LV_LOG_USER("win manage deferred queue init cap=%u",
+		    (unsigned)APP_UI_DEFERRED_QUEUE_CAP);
 	return true;
 }
 
 /**
- * @brief 导航请求入队
+ * @brief 推迟改栈请求入队
  *
- * @param req 导航请求
+ * @param req 请求
  *
  * @return 入队成功 true
  */
-static bool win_manage_nav_enqueue(const app_ui_nav_req_t * req)
+static bool win_manage_deferred_enqueue(const app_ui_deferred_req_t * req)
 {
 	if (req == NULL) {
 		return false;
 	}
 
-	if (!win_manage_nav_queue_ensure()) {
+	if (!win_manage_deferred_queue_ensure()) {
 		return false;
 	}
 
-	if (jx_queue_is_full(s_nav_queue)) {
-		app_ui_win_manage_drop_note_nav_queue_full();
-		LV_LOG_WARN("win manage nav: queue full, drop op=%u win_id=%u", (unsigned)req->op,
-			    (unsigned)req->win_id);
+	if (jx_queue_is_full(s_deferred_queue)) {
+		app_ui_win_manage_drop_note_deferred_queue_full();
+		LV_LOG_WARN("win manage deferred: queue full, drop op=%u win_id=%u",
+			    (unsigned)req->op, (unsigned)req->win_id);
 		return false;
 	}
 
-	if (!jx_queue_enqueue(s_nav_queue, req)) {
-		LV_LOG_WARN("win manage nav: enqueue failed op=%u win_id=%u", (unsigned)req->op,
-			    (unsigned)req->win_id);
+	if (!jx_queue_enqueue(s_deferred_queue, req)) {
+		LV_LOG_WARN("win manage deferred: enqueue failed op=%u win_id=%u",
+			    (unsigned)req->op, (unsigned)req->win_id);
 		return false;
 	}
 
@@ -101,7 +103,7 @@ static bool win_manage_nav_enqueue(const app_ui_nav_req_t * req)
 
 bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, void * user_data)
 {
-	app_ui_nav_req_t req;
+	app_ui_deferred_req_t req;
 
 	if (app_ui_win_registry_find_ops_by_id(win_id) == NULL) {
 		LV_LOG_WARN("win manage show: win_id=%u not registered", (unsigned)win_id);
@@ -116,15 +118,15 @@ bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, void * user_data)
 		return true;
 	}
 
-	req.op = APP_UI_NAV_SHOW;
+	req.op = APP_UI_DEFERRED_SHOW;
 	req.win_id = win_id;
 	req.user_data = user_data;
-	return win_manage_nav_enqueue(&req);
+	return win_manage_deferred_enqueue(&req);
 }
 
 bool app_ui_win_manage_close_top_win(void)
 {
-	app_ui_nav_req_t req;
+	app_ui_deferred_req_t req;
 	const size_t depth = app_ui_win_manage_get_win_num();
 
 	if (depth == 0U) {
@@ -137,15 +139,15 @@ bool app_ui_win_manage_close_top_win(void)
 		return false;
 	}
 
-	req.op = APP_UI_NAV_CLOSE_TOP;
+	req.op = APP_UI_DEFERRED_CLOSE_TOP;
 	req.win_id = APP_UI_WIN_ID_INVALID;
 	req.user_data = NULL;
-	return win_manage_nav_enqueue(&req);
+	return win_manage_deferred_enqueue(&req);
 }
 
 bool app_ui_win_manage_close_top_win_try_id(app_ui_win_id_t win_id)
 {
-	app_ui_nav_req_t req;
+	app_ui_deferred_req_t req;
 	const size_t depth = app_ui_win_manage_get_win_num();
 
 	if (!app_ui_win_manage_win_is_top(win_id)) {
@@ -158,60 +160,60 @@ bool app_ui_win_manage_close_top_win_try_id(app_ui_win_id_t win_id)
 		return false;
 	}
 
-	req.op = APP_UI_NAV_CLOSE_TRY_ID;
+	req.op = APP_UI_DEFERRED_CLOSE_TRY_ID;
 	req.win_id = win_id;
 	req.user_data = NULL;
-	return win_manage_nav_enqueue(&req);
+	return win_manage_deferred_enqueue(&req);
 }
 
 void app_ui_win_manage_close_win_until_top_is(app_ui_win_id_t win_id)
 {
-	app_ui_nav_req_t req;
+	app_ui_deferred_req_t req;
 
 	if (app_ui_win_registry_find_ops_by_id(win_id) == NULL) {
 		LV_LOG_WARN("win manage close until: win_id=%u not registered", (unsigned)win_id);
 		return;
 	}
 
-	req.op = APP_UI_NAV_CLOSE_UNTIL;
+	req.op = APP_UI_DEFERRED_CLOSE_UNTIL;
 	req.win_id = win_id;
 	req.user_data = NULL;
-	(void)win_manage_nav_enqueue(&req);
+	(void)win_manage_deferred_enqueue(&req);
 }
 
-void app_ui_win_manage_nav_process(void)
+void app_ui_win_manage_deferred_process(void)
 {
-	if (s_nav_processing) {
+	if (s_deferred_processing) {
 		return;
 	}
 
-	s_nav_processing = true;
+	s_deferred_processing = true;
 
-	while (s_nav_queue != NULL && !jx_queue_is_empty(s_nav_queue)) {
-		app_ui_nav_req_t req;
+	while (s_deferred_queue != NULL && !jx_queue_is_empty(s_deferred_queue)) {
+		app_ui_deferred_req_t req;
 
-		if (!jx_queue_dequeue(s_nav_queue, (void **)&req)) {
+		if (!jx_queue_dequeue(s_deferred_queue, (void **)&req)) {
 			break;
 		}
 
 		switch (req.op) {
-		case APP_UI_NAV_SHOW:
+		case APP_UI_DEFERRED_SHOW:
 			(void)win_manage_show_win_apply(req.win_id, req.user_data);
 			break;
-		case APP_UI_NAV_CLOSE_TOP:
+		case APP_UI_DEFERRED_CLOSE_TOP:
 			(void)win_manage_close_top_win_apply();
 			break;
-		case APP_UI_NAV_CLOSE_TRY_ID:
+		case APP_UI_DEFERRED_CLOSE_TRY_ID:
 			(void)win_manage_close_top_win_try_id_apply(req.win_id);
 			break;
-		case APP_UI_NAV_CLOSE_UNTIL:
+		case APP_UI_DEFERRED_CLOSE_UNTIL:
 			win_manage_close_win_until_top_is_apply(req.win_id);
 			break;
 		default:
-			LV_LOG_WARN("win manage nav: unknown op=%u", (unsigned)req.op);
+			LV_LOG_WARN("win manage deferred: unknown op=%u", (unsigned)req.op);
 			break;
 		}
 	}
 
-	s_nav_processing = false;
+	s_deferred_processing = false;
 }

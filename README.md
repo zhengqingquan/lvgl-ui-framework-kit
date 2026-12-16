@@ -6,7 +6,7 @@
 
 | 模块 | 说明 |
 |------|------|
-| `app_ui_win_registry` / `app_ui_win_manage` | 窗口登记 + 层栈；导航入队见 `*_nav`，事件 FIFO 见 `*_event` |
+| `app_ui_win_registry` / `app_ui_win_manage` | 窗口登记 + 层栈；推迟改栈见 `*_deferred`，事件 FIFO 见 `*_event` |
 | `app_ui_event` + `app_ui_event_defs` | 统一事件载荷与自定义事件码基址 |
 | `app_ui_keys` | 逻辑按键白名单 → 投递栈顶 `on_event` |
 | `app_ui_logical_deliver_stack` | 同步投递链环路检测 |
@@ -35,9 +35,9 @@ demo/                          # PC 能力演示（可选）
 
 1. 宿主提供 **LVGL**（`#include "lvgl/lvgl.h"` 可解析）。
 2. 提供自有 `app_ui_win_registry_list.h`（窗口 ID 枚举；可关示例 port 后用 include 覆盖）。
-3. 各窗实现 `ops`，启动时显式 `app_ui_win_registry_register(id, &ops)`（同 id 重复登记失败）；再 `app_ui_win_manage_show_win(首窗)` 并立刻 `app_ui_win_manage_nav_process()` 建栈底。
+3. 各窗实现 `ops`，启动时显式 `app_ui_win_registry_register(id, &ops)`（同 id 重复登记失败）；再 `app_ui_win_manage_show_win(首窗)` 并立刻 `app_ui_win_manage_deferred_process()` 建栈底。
 4. 在 `app_ui_event/app_ui_event_defs.h` 中从 `APP_UI_EVENT_USER_BASE` 追加业务事件码。
-5. 主循环定期调用 `app_ui_win_manage_event_process()`、`app_ui_thread_post_process()`，以及每次 `lv_timer_handler()` 之后的 `app_ui_win_manage_nav_process()`。
+5. 主循环定期调用 `app_ui_win_manage_event_process()`、`app_ui_thread_post_process()`，以及每次 `lv_timer_handler()` 之后的 `app_ui_win_manage_deferred_process()`。
 6. 输入源调用 `app_ui_keys_feed(lv_key)`。可选：`app_ui_win_manage_set_allow_empty_stack(true)` 允许关掉最后一层。
 
 ## 构建

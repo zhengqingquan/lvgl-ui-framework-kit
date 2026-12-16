@@ -1,11 +1,11 @@
 /**
- * @file app_ui_win_manage_nav.h
+ * @file app_ui_win_manage_deferred.h
  *
- * @brief 窗口导航：show/close 入队与 nav_process（延迟改栈）
+ * @brief 窗口推迟改栈：show/close 入队与 deferred_process
  */
 
-#ifndef APP_UI_WIN_MANAGE_NAV_H
-#define APP_UI_WIN_MANAGE_NAV_H
+#ifndef APP_UI_WIN_MANAGE_DEFERRED_H
+#define APP_UI_WIN_MANAGE_DEFERRED_H
 
 // 标准库
 #include <stdbool.h>
@@ -18,10 +18,10 @@ extern "C" {
 #endif
 
 /**
- * @brief 请求显示窗口（入队；真正 create/activate/切屏在 nav_process）
+ * @brief 请求显示窗口（入队；真正 create/activate/切屏在 deferred_process）
  *
  * 已顶层则立即成功且不入队；已打开则入队提升；否则入队压栈。
- * 宿主须在每次 lv_timer_handler() 之后调用 app_ui_win_manage_nav_process()。
+ * 宿主须在每次 lv_timer_handler() 之后调用 app_ui_win_manage_deferred_process()。
  *
  * @param win_id 窗口 ID
  * @param user_data 传给 on_create 的用户数据
@@ -31,7 +31,7 @@ extern "C" {
 bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, void * user_data);
 
 /**
- * @brief 请求关闭当前顶层窗口（入队；destroy/切屏在 nav_process）
+ * @brief 请求关闭当前顶层窗口（入队；destroy/切屏在 deferred_process）
  *
  * @return 接受请求 true；仅剩一层且未允许空栈、或队列满时 false
  */
@@ -58,10 +58,10 @@ void app_ui_win_manage_close_win_until_top_is(app_ui_win_id_t win_id);
  *
  * 避免在 LV_EVENT_CLICKED 等同栈路径里 destroy 活动屏再 lv_scr_load。
  */
-void app_ui_win_manage_nav_process(void);
+void app_ui_win_manage_deferred_process(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* APP_UI_WIN_MANAGE_NAV_H */
+#endif /* APP_UI_WIN_MANAGE_DEFERRED_H */

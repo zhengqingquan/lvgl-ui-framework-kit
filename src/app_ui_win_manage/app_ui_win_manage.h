@@ -1,7 +1,7 @@
 /**
  * @file app_ui_win_manage.h
  *
- * @brief 全屏层栈查询与空栈策略；导航见 nav.h，事件见 event.h
+ * @brief 全屏层栈查询与空栈策略；推迟改栈见 deferred.h，事件见 event.h
  */
 
 #ifndef APP_UI_WIN_MANAGE_H
@@ -13,7 +13,7 @@
 
 // 项目其他头文件
 #include "app_ui_win_manage/app_ui_win_manage_event.h"
-#include "app_ui_win_manage/app_ui_win_manage_nav.h"
+#include "app_ui_win_manage/app_ui_win_manage_deferred.h"
 #include "app_ui_win_registry/app_ui_win_registry_list.h"
 
 #ifdef __cplusplus

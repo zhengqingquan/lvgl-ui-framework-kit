@@ -34,7 +34,7 @@ int main(int argc, char **argv)
 	app_ui_keys_init();
 	demo_wins_register_all();
 	(void)app_ui_win_manage_show_win(APP_UI_WIN_ID_HOME, NULL);
-	app_ui_win_manage_nav_process(); /* 主循环前立刻建栈底 */
+	app_ui_win_manage_deferred_process(); /* 主循环前立刻建栈底 */
 
 	demo_worker_start();
 	fprintf(stderr, "[demo] running — close window or Ctrl+C to quit\n");
@@ -44,7 +44,7 @@ int main(int argc, char **argv)
 		(void)app_ui_win_manage_event_process(0);
 		lv_timer_handler();
 		/* CLICKED 内只入队；离开 timer 后再 destroy / lv_scr_load */
-		app_ui_win_manage_nav_process();
+		app_ui_win_manage_deferred_process();
 		usleep(5 * 1000);
 	}
 

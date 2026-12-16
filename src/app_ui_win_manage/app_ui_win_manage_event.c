@@ -64,9 +64,9 @@ static bool win_manage_evt_run_top(const app_ui_event_t * e, app_ui_win_id_t win
 static bool win_manage_evt_run_win(const app_ui_event_t * e, app_ui_win_id_t win_id);
 static bool win_manage_evt_run_broadcast_all(const app_ui_event_t * e, app_ui_win_id_t win_id);
 
-void app_ui_win_manage_drop_note_nav_queue_full(void)
+void app_ui_win_manage_drop_note_deferred_queue_full(void)
 {
-	s_drop_stats.nav_queue_full++;
+	s_drop_stats.deferred_queue_full++;
 }
 
 /**
@@ -359,7 +359,7 @@ void app_ui_win_manage_reset_drop_stats(void)
 {
 	s_drop_stats.event_queue_full = 0U;
 	s_drop_stats.event_ring_dedup = 0U;
-	s_drop_stats.nav_queue_full = 0U;
+	s_drop_stats.deferred_queue_full = 0U;
 }
 
 void app_ui_win_manage_event_deinit(void)
