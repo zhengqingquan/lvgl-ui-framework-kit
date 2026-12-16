@@ -27,14 +27,14 @@ static unsigned s_worker_seen;
 static void on_open_settings(lv_event_t* e)
 {
     (void)e;
-    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_SETTINGS, NULL);
+    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_SETTINGS, NULL, 0);
     demo_ui_set_banner("Opened Settings (show/on_create/on_activate)");
 }
 
 static void on_open_about(lv_event_t* e)
 {
     (void)e;
-    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_ABOUT, NULL);
+    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_ABOUT, NULL, 0);
     demo_ui_set_banner("Opened About");
 }
 
@@ -77,10 +77,10 @@ static void refresh_ping_lbl(void)
     lv_label_set_text(s_ping_lbl, buf);
 }
 
-static void home_on_create(app_ui_win_id_t win_id, void* user_data)
+static void home_on_create(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     s_scr = lv_obj_create(NULL);
     lv_obj_clear_flag(s_scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -104,10 +104,10 @@ static void home_on_create(app_ui_win_id_t win_id, void* user_data)
     s_banner = demo_ui_make_banner(s_scr);
 }
 
-static void home_on_activate(app_ui_win_id_t win_id, void* user_data)
+static void home_on_activate(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     if (s_scr != NULL)
         lv_scr_load(s_scr);
@@ -116,18 +116,18 @@ static void home_on_activate(app_ui_win_id_t win_id, void* user_data)
     refresh_ping_lbl();
 }
 
-static void home_on_deactivate(app_ui_win_id_t win_id, void* user_data)
+static void home_on_deactivate(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     demo_ui_unbind_chrome(s_banner, s_stack_lbl);
 }
 
-static void home_on_destroy(app_ui_win_id_t win_id, void* user_data)
+static void home_on_destroy(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     demo_ui_unbind_chrome(s_banner, s_stack_lbl);
     if (s_scr != NULL)

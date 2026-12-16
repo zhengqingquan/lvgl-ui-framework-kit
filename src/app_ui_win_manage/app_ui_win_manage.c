@@ -11,22 +11,41 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 // 第三方库头文件
 #include "lvgl/lvgl.h"
 
 // 项目其他头文件
+#include "app_ui_win_manage/app_ui_win_manage_deferred.h"
 #include "app_ui_win_registry/app_ui_win_registry.h"
 #include "jx_stack.h"
 
 /**
- * @brief 层栈帧：打开时绑定的 id 与 show 传入的 user_data
+ * @brief 层栈帧：打开时绑定的 id 与 open_args 副本
  */
 typedef struct app_ui_win_stack_frame
 {
-	app_ui_win_id_t win_id; /**< 窗口 ID */
-	void *user_data;	/**< show_win 时传入，生命周期内复用 */
+	app_ui_win_id_t win_id;			/**< 窗口 ID */
+	uint8_t open_args_len;			/**< 打开参数字节数；0 表示无参 */
+	uint8_t open_args[APP_UI_WIN_OPEN_ARGS_MAX]; /**< show_win 入队时拷贝的参数 */
 } app_ui_win_stack_frame_t;
+
+/**
+ * @brief 帧内 open_args 指针；无参时为 NULL
+ *
+ * @param frame 层栈帧
+ *
+ * @return 传给生命周期回调的 open_args
+ */
+static const void* frame_open_args_ptr(const app_ui_win_stack_frame_t* frame)
+{
+    if (frame == NULL || frame->open_args_len == 0U)
+    {
+        return NULL;
+    }
+    return frame->open_args;
+}
 
 /**
  * @brief 日志用窗口名（未设时为 "?"）
@@ -208,7 +227,7 @@ static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
         {
             LV_LOG_USER("win manage raise: on_activate name=%s",
                         win_manage_ops_name(target));
-            target->on_activate(top.win_id, top.user_data);
+            target->on_activate(top.win_id, frame_open_args_ptr(&top));
         }
         return true;
     }
@@ -225,7 +244,7 @@ static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
             {
                 LV_LOG_USER("win manage raise: on_deactivate name=%s",
                             win_manage_ops_name(top_o));
-                top_o->on_deactivate(top.win_id, top.user_data);
+                top_o->on_deactivate(top.win_id, frame_open_args_ptr(&top));
             }
         }
     }
@@ -251,20 +270,36 @@ static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
         {
             LV_LOG_USER("win manage raise: on_activate name=%s",
                         win_manage_ops_name(target));
-            target->on_activate(top.win_id, top.user_data);
+            target->on_activate(top.win_id, frame_open_args_ptr(&top));
         }
     }
 
     return true;
 }
 
-bool win_manage_show_win_apply(app_ui_win_id_t win_id, void* user_data)
+bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
+                               size_t open_args_len)
 {
     const app_ui_win_registry_ops_t* ops = app_ui_win_registry_find_ops_by_id(win_id);
+    const void* args_for_cb;
 
     if (ops == NULL)
     {
         LV_LOG_WARN("win manage show: win_id=%u not registered", (unsigned)win_id);
+        return false;
+    }
+
+    if (open_args == NULL && open_args_len != 0U)
+    {
+        LV_LOG_WARN("win manage show apply: open_args NULL but len=%u",
+                    (unsigned)open_args_len);
+        return false;
+    }
+
+    if (open_args_len > (size_t)APP_UI_WIN_OPEN_ARGS_MAX)
+    {
+        LV_LOG_WARN("win manage show apply: open_args_len=%u > max=%u",
+                    (unsigned)open_args_len, (unsigned)APP_UI_WIN_OPEN_ARGS_MAX);
         return false;
     }
 
@@ -302,7 +337,7 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, void* user_data)
             {
                 LV_LOG_USER("win manage show: on_deactivate name=%s",
                             win_manage_ops_name(prev_ops));
-                prev_ops->on_deactivate(prev.win_id, prev.user_data);
+                prev_ops->on_deactivate(prev.win_id, frame_open_args_ptr(&prev));
             }
         }
     }
@@ -310,8 +345,13 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, void* user_data)
     {
         app_ui_win_stack_frame_t push_frame;
 
+        memset(&push_frame, 0, sizeof(push_frame));
         push_frame.win_id = win_id;
-        push_frame.user_data = user_data;
+        push_frame.open_args_len = (uint8_t)open_args_len;
+        if (open_args_len > 0U)
+        {
+            memcpy(push_frame.open_args, open_args, open_args_len);
+        }
 
         if (!stack_push(s_ui_layer_stack, &push_frame))
         {
@@ -324,20 +364,35 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, void* user_data)
         }
     }
 
-    LV_LOG_USER("win manage show: win_id=%u name=%s depth=%u user_data=%p", (unsigned)win_id,
-                win_manage_id_name(win_id), (unsigned)stack_depth(s_ui_layer_stack), user_data);
-
-    if (ops->on_create != NULL)
     {
-        LV_LOG_USER("win manage show: on_create name=%s user_data=%p",
-                    win_manage_id_name(win_id), user_data);
-        ops->on_create(win_id, user_data);
-    }
+        app_ui_win_stack_frame_t top;
 
-    if (ops->on_activate != NULL)
-    {
-        LV_LOG_USER("win manage show: on_activate name=%s", win_manage_id_name(win_id));
-        ops->on_activate(win_id, user_data);
+        if (!stack_peek_frame(&top))
+        {
+            LV_LOG_WARN("win manage show: peek after push failed, win_id=%u",
+                        (unsigned)win_id);
+            return false;
+        }
+
+        /* peek 为帧副本；open_args 仅在本回调链内有效，勿跨回调缓存指针 */
+        args_for_cb = frame_open_args_ptr(&top);
+
+        LV_LOG_USER("win manage show: win_id=%u name=%s depth=%u open_args_len=%u",
+                    (unsigned)win_id, win_manage_id_name(win_id),
+                    (unsigned)stack_depth(s_ui_layer_stack), (unsigned)open_args_len);
+
+        if (ops->on_create != NULL)
+        {
+            LV_LOG_USER("win manage show: on_create name=%s open_args_len=%u",
+                        win_manage_id_name(win_id), (unsigned)open_args_len);
+            ops->on_create(win_id, args_for_cb);
+        }
+
+        if (ops->on_activate != NULL)
+        {
+            LV_LOG_USER("win manage show: on_activate name=%s", win_manage_id_name(win_id));
+            ops->on_activate(win_id, args_for_cb);
+        }
     }
 
     {
@@ -393,20 +448,20 @@ bool win_manage_close_top_win_apply(void)
     if (top_o != NULL && top_o->on_deactivate != NULL)
     {
         LV_LOG_USER("win manage close top: on_deactivate name=%s", win_manage_ops_name(top_o));
-        top_o->on_deactivate(top.win_id, top.user_data);
+        top_o->on_deactivate(top.win_id, frame_open_args_ptr(&top));
     }
 
     if (have_next && next_o != NULL && next_o->on_activate != NULL)
     {
         LV_LOG_USER("win manage close top: on_activate name=%s (before destroy)",
                     win_manage_ops_name(next_o));
-        next_o->on_activate(next.win_id, next.user_data);
+        next_o->on_activate(next.win_id, frame_open_args_ptr(&next));
     }
 
     if (top_o != NULL && top_o->on_destroy != NULL)
     {
         LV_LOG_USER("win manage close top: on_destroy name=%s", win_manage_ops_name(top_o));
-        top_o->on_destroy(top.win_id, top.user_data);
+        top_o->on_destroy(top.win_id, frame_open_args_ptr(&top));
     }
 
     (void)stack_pop(s_ui_layer_stack, (void**)&top);

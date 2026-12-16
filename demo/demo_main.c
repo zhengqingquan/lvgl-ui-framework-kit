@@ -19,36 +19,38 @@
 #include "demo_worker.h"
 #include "demo_wins.h"
 
-int main(int argc, char **argv)
+int main(int argc, char** argv)
 {
-	(void)argc;
-	(void)argv;
+    (void)argc;
+    (void)argv;
 
-	lv_init();
-	demo_hal_init();
+    lv_init();
+    demo_hal_init();
 
-	if (!app_ui_win_manage_event_init()) {
-		fprintf(stderr, "[demo] event_init failed\n");
-		return 1;
-	}
-	app_ui_keys_init();
-	demo_wins_register_all();
-	(void)app_ui_win_manage_show_win(APP_UI_WIN_ID_HOME, NULL);
-	app_ui_win_manage_deferred_process(); /* 主循环前立刻建栈底 */
+    if (!app_ui_win_manage_event_init())
+    {
+        fprintf(stderr, "[demo] event_init failed\n");
+        return 1;
+    }
+    app_ui_keys_init();
+    demo_wins_register_all();
+    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_HOME, NULL, 0);
+    app_ui_win_manage_deferred_process(); /* 主循环前立刻建栈底 */
 
-	demo_worker_start();
-	fprintf(stderr, "[demo] running — close window or Ctrl+C to quit\n");
+    demo_worker_start();
+    fprintf(stderr, "[demo] running — close window or Ctrl+C to quit\n");
 
-	for (;;) {
-		(void)app_ui_thread_post_process();
-		(void)app_ui_win_manage_event_process(0);
-		lv_timer_handler();
-		/* CLICKED 内只入队；离开 timer 后再 destroy / lv_scr_load */
-		app_ui_win_manage_deferred_process();
-		usleep(5 * 1000);
-	}
+    for (;;)
+    {
+        (void)app_ui_thread_post_process();
+        (void)app_ui_win_manage_event_process(0);
+        lv_timer_handler();
+        /* CLICKED 内只入队；离开 timer 后再 destroy / lv_scr_load */
+        app_ui_win_manage_deferred_process();
+        usleep(5 * 1000);
+    }
 
-	demo_worker_stop();
-	app_ui_win_manage_event_deinit();
-	return 0;
+    demo_worker_stop();
+    app_ui_win_manage_event_deinit();
+    return 0;
 }

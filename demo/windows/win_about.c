@@ -48,10 +48,10 @@ static void on_close(lv_event_t* e)
     (void)app_ui_win_manage_close_top_win_try_id(APP_UI_WIN_ID_ABOUT);
 }
 
-static void about_on_create(app_ui_win_id_t win_id, void* user_data)
+static void about_on_create(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     s_scr = lv_obj_create(NULL);
     lv_obj_clear_flag(s_scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -69,10 +69,10 @@ static void about_on_create(app_ui_win_id_t win_id, void* user_data)
     s_banner = demo_ui_make_banner(s_scr);
 }
 
-static void about_on_activate(app_ui_win_id_t win_id, void* user_data)
+static void about_on_activate(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     if (s_scr != NULL)
         lv_scr_load(s_scr);
@@ -81,18 +81,18 @@ static void about_on_activate(app_ui_win_id_t win_id, void* user_data)
     refresh_body();
 }
 
-static void about_on_deactivate(app_ui_win_id_t win_id, void* user_data)
+static void about_on_deactivate(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     demo_ui_unbind_chrome(s_banner, s_stack_lbl);
 }
 
-static void about_on_destroy(app_ui_win_id_t win_id, void* user_data)
+static void about_on_destroy(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     demo_ui_unbind_chrome(s_banner, s_stack_lbl);
     if (s_scr != NULL)

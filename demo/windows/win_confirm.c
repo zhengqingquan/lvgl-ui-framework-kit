@@ -32,12 +32,12 @@ static void on_close_to_home(lv_event_t* e)
     demo_ui_set_banner("close_until_top_is(HOME): popped Settings+Confirm");
 }
 
-static void confirm_on_create(app_ui_win_id_t win_id, void* user_data)
+static void confirm_on_create(app_ui_win_id_t win_id, const void* open_args)
 {
     lv_obj_t* hint;
 
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     s_scr = lv_obj_create(NULL);
     lv_obj_clear_flag(s_scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -60,10 +60,10 @@ static void confirm_on_create(app_ui_win_id_t win_id, void* user_data)
     s_banner = demo_ui_make_banner(s_scr);
 }
 
-static void confirm_on_activate(app_ui_win_id_t win_id, void* user_data)
+static void confirm_on_activate(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     if (s_scr != NULL)
         lv_scr_load(s_scr);
@@ -71,18 +71,18 @@ static void confirm_on_activate(app_ui_win_id_t win_id, void* user_data)
     demo_ui_notify_stack_changed();
 }
 
-static void confirm_on_deactivate(app_ui_win_id_t win_id, void* user_data)
+static void confirm_on_deactivate(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     demo_ui_unbind_chrome(s_banner, s_stack_lbl);
 }
 
-static void confirm_on_destroy(app_ui_win_id_t win_id, void* user_data)
+static void confirm_on_destroy(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     demo_ui_unbind_chrome(s_banner, s_stack_lbl);
     if (s_scr != NULL)

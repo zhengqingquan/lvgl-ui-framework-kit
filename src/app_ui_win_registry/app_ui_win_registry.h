@@ -22,14 +22,17 @@ extern "C"
 
 /**
  * @brief 单窗口生命周期回调与元数据（由层栈在压栈 / 切顶 / 出栈时调用）
+ *
+ * open_args 为当次回调可见的打开参数副本（show_win 入队时拷贝的内容）；无参时为 NULL。
+ * 仅在当次回调执行期间有效，勿 free，勿跨回调缓存该指针；需长期使用请在 on_create 拷进窗私有状态。
  */
 typedef struct app_ui_win_registry_ops
 {
     app_ui_win_id_t win_id; /**< 登记键；须 < APP_UI_WIN_ID_COUNT */
-    void (*on_create)(app_ui_win_id_t win_id, void* user_data); /**< 首次压栈；user_data 来自 show_win */
-    void (*on_activate)(app_ui_win_id_t win_id, void* user_data); /**< 成为栈顶；user_data 为压栈时绑定值 */
-    void (*on_deactivate)(app_ui_win_id_t win_id, void* user_data); /**< 失去栈顶 */
-    void (*on_destroy)(app_ui_win_id_t win_id, void* user_data); /**< 出栈销毁前 */
+    void (*on_create)(app_ui_win_id_t win_id, const void* open_args); /**< 首次压栈 */
+    void (*on_activate)(app_ui_win_id_t win_id, const void* open_args); /**< 成为栈顶 */
+    void (*on_deactivate)(app_ui_win_id_t win_id, const void* open_args); /**< 失去栈顶 */
+    void (*on_destroy)(app_ui_win_id_t win_id, const void* open_args); /**< 出栈销毁前 */
     bool (*on_event)(const app_ui_event_t* e); /**< true=已处理；top_down 投递遇 true 停止向下 */
     const char* win_name; /**< 逻辑名；允许重名；可为 NULL */
 } app_ui_win_registry_ops_t;

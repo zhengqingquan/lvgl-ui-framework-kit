@@ -37,7 +37,7 @@ static void refresh_info(void)
 static void on_open_confirm(lv_event_t* e)
 {
     (void)e;
-    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_CONFIRM, NULL);
+    (void)app_ui_win_manage_show_win(APP_UI_WIN_ID_CONFIRM, NULL, 0);
     demo_ui_set_banner("Pushed Confirm (Esc or jump back to Home)");
 }
 
@@ -61,10 +61,10 @@ static void on_post_top_down(lv_event_t* e)
     demo_ui_set_banner("Posted STATUS_MSG via top_down");
 }
 
-static void settings_on_create(app_ui_win_id_t win_id, void* user_data)
+static void settings_on_create(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     s_scr = lv_obj_create(NULL);
     lv_obj_clear_flag(s_scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -86,10 +86,10 @@ static void settings_on_create(app_ui_win_id_t win_id, void* user_data)
     s_banner = demo_ui_make_banner(s_scr);
 }
 
-static void settings_on_activate(app_ui_win_id_t win_id, void* user_data)
+static void settings_on_activate(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     if (s_scr != NULL)
         lv_scr_load(s_scr);
@@ -98,18 +98,18 @@ static void settings_on_activate(app_ui_win_id_t win_id, void* user_data)
     refresh_info();
 }
 
-static void settings_on_deactivate(app_ui_win_id_t win_id, void* user_data)
+static void settings_on_deactivate(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     demo_ui_unbind_chrome(s_banner, s_stack_lbl);
 }
 
-static void settings_on_destroy(app_ui_win_id_t win_id, void* user_data)
+static void settings_on_destroy(app_ui_win_id_t win_id, const void* open_args)
 {
     (void)win_id;
-    (void)user_data;
+    (void)open_args;
 
     demo_ui_unbind_chrome(s_banner, s_stack_lbl);
     if (s_scr != NULL)
