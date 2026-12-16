@@ -4,46 +4,93 @@
  * @brief 跨线程 UI 回调队列：worker 只入队，主循环 process 再碰 LVGL
  */
 
+// 源文件对应的头文件
 #include "app_ui_thread_post/app_ui_thread_post.h"
 
+// 标准库
 #include <errno.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 
+// 操作系统/系统头文件
 #include <pthread.h>
 
+// 第三方库头文件
 #include "lvgl/lvgl.h"
+
+// 项目其他头文件
+#include "jx_queue.h"
 
 #define APP_UI_THREAD_POST_QUEUE_CAP 64U
 
+/**
+ * @brief 跨线程投递队列元素
+ */
 typedef struct app_ui_thread_post_item {
-	app_ui_thread_cb_t cb;
-	void *user_data;
+	app_ui_thread_cb_t cb; /**< 回调 */
+	void * user_data;      /**< 回调参数 */
 } app_ui_thread_post_item_t;
 
 static pthread_mutex_t s_mu = PTHREAD_MUTEX_INITIALIZER;
-static app_ui_thread_post_item_t s_q[APP_UI_THREAD_POST_QUEUE_CAP];
-static unsigned s_head;
-static unsigned s_count;
-static app_ui_thread_post_drop_stats_t s_drop_stats;
+static jx_queue_t * s_queue;
 
-static int app_ui_thread_post_queue_has_locked(app_ui_thread_cb_t cb, void *user_data)
+/**
+ * @brief 确保投递队列已创建（须在持锁下调用）
+ *
+ * @return 队列可用 true
+ */
+static bool thread_post_queue_ensure_locked(void)
 {
-	unsigned i;
-	unsigned idx;
+	if (s_queue != NULL) {
+		return true;
+	}
 
-	for (i = 0; i < s_count; i++) {
-		idx = (s_head + i) % APP_UI_THREAD_POST_QUEUE_CAP;
-		if (s_q[idx].cb == cb && s_q[idx].user_data == user_data)
+	s_queue = jx_queue_create((size_t)APP_UI_THREAD_POST_QUEUE_CAP,
+				  sizeof(app_ui_thread_post_item_t));
+	if (s_queue == NULL) {
+		LV_LOG_WARN("thread_post: jx_queue_create failed, cap=%u",
+			    (unsigned)APP_UI_THREAD_POST_QUEUE_CAP);
+		return false;
+	}
+	return true;
+}
+
+/**
+ * @brief 队列中是否已有相同回调与参数（须在持锁下调用）
+ *
+ * @param cb 回调
+ * @param user_data 参数
+ *
+ * @return 已存在 1，否则 0
+ */
+static int app_ui_thread_post_queue_has_locked(app_ui_thread_cb_t cb, void * user_data)
+{
+	size_t i;
+	size_t depth;
+
+	if (s_queue == NULL) {
+		return 0;
+	}
+
+	depth = jx_queue_depth(s_queue);
+	for (i = 0; i < depth; ++i) {
+		app_ui_thread_post_item_t item;
+
+		if (!jx_queue_lookup(s_queue, i, (void **)&item)) {
+			continue;
+		}
+		if (item.cb == cb && item.user_data == user_data) {
 			return 1;
+		}
 	}
 	return 0;
 }
 
-int app_ui_thread_post(app_ui_thread_cb_t cb, void *user_data)
+int app_ui_thread_post(app_ui_thread_cb_t cb, void * user_data)
 {
-	unsigned tail;
+	app_ui_thread_post_item_t item;
 	uint32_t drop_n;
 
 	if (cb == NULL) {
@@ -52,50 +99,57 @@ int app_ui_thread_post(app_ui_thread_cb_t cb, void *user_data)
 	}
 
 	pthread_mutex_lock(&s_mu);
+
+	if (!thread_post_queue_ensure_locked()) {
+		pthread_mutex_unlock(&s_mu);
+		return -ENOMEM;
+	}
+
 	if (app_ui_thread_post_queue_has_locked(cb, user_data)) {
 		pthread_mutex_unlock(&s_mu);
 		return 0;
 	}
-	if (s_count >= APP_UI_THREAD_POST_QUEUE_CAP) {
-		s_drop_stats.queue_full++;
-		drop_n = s_drop_stats.queue_full;
+
+	item.cb = cb;
+	item.user_data = user_data;
+	if (!jx_queue_enqueue(s_queue, &item)) {
+		drop_n = jx_queue_get_overflow_count(s_queue);
 		pthread_mutex_unlock(&s_mu);
 		LV_LOG_WARN("thread_post: queue full, drop cap=%u drops=%u",
 			    (unsigned)APP_UI_THREAD_POST_QUEUE_CAP, (unsigned)drop_n);
 		return -EBUSY;
 	}
-	tail = (s_head + s_count) % APP_UI_THREAD_POST_QUEUE_CAP;
-	s_q[tail].cb = cb;
-	s_q[tail].user_data = user_data;
-	s_count++;
+
 	pthread_mutex_unlock(&s_mu);
 	return 0;
 }
 
-int app_ui_thread_post_heap(app_ui_thread_cb_t cb, void *user_data)
+int app_ui_thread_post_heap(app_ui_thread_cb_t cb, void * user_data)
 {
 	int ret;
 
 	ret = app_ui_thread_post(cb, user_data);
-	if (ret != 0 && user_data != NULL)
+	if (ret != 0 && user_data != NULL) {
 		free(user_data);
+	}
 	return ret;
 }
 
-void app_ui_thread_post_get_drop_stats(app_ui_thread_post_drop_stats_t *out)
+void app_ui_thread_post_get_drop_stats(app_ui_thread_post_drop_stats_t * out)
 {
-	if (out == NULL)
+	if (out == NULL) {
 		return;
+	}
 
 	pthread_mutex_lock(&s_mu);
-	*out = s_drop_stats;
+	out->queue_full = jx_queue_get_overflow_count(s_queue);
 	pthread_mutex_unlock(&s_mu);
 }
 
 void app_ui_thread_post_reset_drop_stats(void)
 {
 	pthread_mutex_lock(&s_mu);
-	s_drop_stats.queue_full = 0U;
+	jx_queue_reset_overflow_count(s_queue);
 	pthread_mutex_unlock(&s_mu);
 }
 
@@ -106,17 +160,19 @@ unsigned app_ui_thread_post_process(void)
 
 	for (;;) {
 		pthread_mutex_lock(&s_mu);
-		if (s_count == 0U) {
+		if (s_queue == NULL || jx_queue_is_empty(s_queue)) {
 			pthread_mutex_unlock(&s_mu);
 			break;
 		}
-		item = s_q[s_head];
-		s_head = (s_head + 1U) % APP_UI_THREAD_POST_QUEUE_CAP;
-		s_count--;
+		if (!jx_queue_dequeue(s_queue, (void **)&item)) {
+			pthread_mutex_unlock(&s_mu);
+			break;
+		}
 		pthread_mutex_unlock(&s_mu);
 
-		if (item.cb != NULL)
+		if (item.cb != NULL) {
 			item.cb(item.user_data);
+		}
 		n++;
 	}
 	return n;

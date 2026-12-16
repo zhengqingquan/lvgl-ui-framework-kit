@@ -24,7 +24,7 @@ typedef void (*app_ui_thread_cb_t)(void *user_data);
  * @brief 跨线程回调队列丢弃计数（满时拒收，便于排障）
  */
 typedef struct app_ui_thread_post_drop_stats {
-	uint32_t queue_full;	/**< 队列满，post 返回 -EBUSY */
+	uint32_t queue_full; /**< 队列满拒收累计次数 */
 } app_ui_thread_post_drop_stats_t;
 
 /**

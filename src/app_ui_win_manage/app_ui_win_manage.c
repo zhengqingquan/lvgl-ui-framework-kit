@@ -214,13 +214,6 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, void * user_data)
 		return win_manage_raise_existing_to_top(win_id);
 	}
 
-	if (stack_is_full(s_ui_layer_stack)) {
-		LV_LOG_WARN("win manage show: stack full, win_id=%u name=%s depth=%u",
-			    (unsigned)win_id, win_manage_id_name(win_id),
-			    (unsigned)stack_depth(s_ui_layer_stack));
-		return false;
-	}
-
 	if (stack_depth(s_ui_layer_stack) > 0U) {
 		app_ui_win_id_t prev_id;
 
@@ -240,8 +233,11 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, void * user_data)
 		app_ui_win_id_t push_id = win_id;
 
 		if (!stack_push(s_ui_layer_stack, &push_id)) {
-			LV_LOG_WARN("win manage show: stack_push failed, win_id=%u name=%s",
-				    (unsigned)win_id, win_manage_id_name(win_id));
+			LV_LOG_WARN(
+				"win manage show: stack full, win_id=%u name=%s depth=%u overflows=%u",
+				(unsigned)win_id, win_manage_id_name(win_id),
+				(unsigned)stack_depth(s_ui_layer_stack),
+				(unsigned)stack_get_overflow_count(s_ui_layer_stack));
 			return false;
 		}
 	}

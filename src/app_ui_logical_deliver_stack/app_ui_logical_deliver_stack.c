@@ -145,15 +145,11 @@ bool app_ui_logical_deliver_stack_enter(app_ui_win_id_t win_id, const app_ui_eve
         return false;
     }
 
-    if (stack_is_full(s_deliver_win_stack))
-    {
-        LV_LOG_WARN("logical deliver: chain cap exceeded, drop win_id=%u", (unsigned)win_id);
-        return false;
-    }
-
     if (!stack_push(s_deliver_win_stack, &win_id))
     {
-        LV_LOG_WARN("logical deliver: stack_push failed win_id=%u", (unsigned)win_id);
+        LV_LOG_WARN("logical deliver: stack full, drop win_id=%u overflows=%u",
+                    (unsigned)win_id,
+                    (unsigned)stack_get_overflow_count(s_deliver_win_stack));
         return false;
     }
 

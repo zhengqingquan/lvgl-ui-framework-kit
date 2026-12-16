@@ -50,14 +50,9 @@ typedef struct app_ui_win_manage_drop_stats {
 void app_ui_win_manage_get_drop_stats(app_ui_win_manage_drop_stats_t * out);
 
 /**
- * @brief 将丢弃计数清零
+ * @brief 将丢弃计数清零（含事件队列满、推迟改栈队列满与环检测）
  */
 void app_ui_win_manage_reset_drop_stats(void);
-
-/**
- * @brief 累计推迟改栈队列满次数（deferred 入队失败时调用）
- */
-void app_ui_win_manage_drop_note_deferred_queue_full(void);
 
 /**
  * @brief 在 LVGL/UI 线程处理已入队事件

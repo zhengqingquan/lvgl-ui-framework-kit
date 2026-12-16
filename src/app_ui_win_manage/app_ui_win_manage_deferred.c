@@ -85,20 +85,32 @@ static bool win_manage_deferred_enqueue(const app_ui_deferred_req_t * req)
 		return false;
 	}
 
-	if (jx_queue_is_full(s_deferred_queue)) {
-		app_ui_win_manage_drop_note_deferred_queue_full();
-		LV_LOG_WARN("win manage deferred: queue full, drop op=%u win_id=%u",
-			    (unsigned)req->op, (unsigned)req->win_id);
-		return false;
-	}
-
 	if (!jx_queue_enqueue(s_deferred_queue, req)) {
-		LV_LOG_WARN("win manage deferred: enqueue failed op=%u win_id=%u",
-			    (unsigned)req->op, (unsigned)req->win_id);
+		LV_LOG_WARN("win manage deferred: queue full, drop op=%u win_id=%u overflows=%u",
+			    (unsigned)req->op, (unsigned)req->win_id,
+			    (unsigned)jx_queue_get_overflow_count(s_deferred_queue));
 		return false;
 	}
 
 	return true;
+}
+
+/**
+ * @brief 推迟改栈队列溢出次数（供 drop_stats 汇总）
+ *
+ * @return jx_queue 溢出计数
+ */
+uint32_t win_manage_deferred_get_overflow_count(void)
+{
+	return jx_queue_get_overflow_count(s_deferred_queue);
+}
+
+/**
+ * @brief 清零推迟改栈队列溢出次数
+ */
+void win_manage_deferred_reset_overflow_count(void)
+{
+	jx_queue_reset_overflow_count(s_deferred_queue);
 }
 
 bool app_ui_win_manage_show_win(app_ui_win_id_t win_id, void * user_data)
