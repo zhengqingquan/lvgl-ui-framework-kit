@@ -24,8 +24,8 @@ extern "C"
  * @brief 单窗口生命周期回调与元数据（由层栈在压栈 / 切顶 / 出栈时调用）
  *
  * open_args 为当次回调可见的打开参数副本（show_win 入队时拷贝的内容）；无参时为 NULL。
- * 仅在当次回调执行期间有效，勿 free 帧缓冲指针，勿跨回调缓存该指针。
- * 同一 win_id 再次 show 会覆写帧内参数并再调 on_activate（不重跑 on_create）；窗口应能按新参刷新。
+ * 仅在当次回调执行期间有效，勿 free 栈项缓冲指针，勿跨回调缓存该指针。
+ * 同一 win_id 再次 show 会覆写栈项内参数并再调 on_activate（不重跑 on_create）；窗口应能按新参刷新。
  * 深层资源释放由 show_win 当次传入的 release 回调托管，见 app_ui_win_manage_deferred.h。
  */
 typedef struct app_ui_win_registry_ops

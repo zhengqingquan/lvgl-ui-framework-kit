@@ -25,19 +25,19 @@
 #endif
 
 /**
- * @brief 层栈帧：打开时绑定的 id、open_args 副本与当次释放回调
+ * @brief 层栈元素（item）：已打开窗口的 id、open_args 副本与当次释放回调
  */
-typedef struct app_ui_win_stack_frame
+typedef struct app_ui_win_stack_item
 {
     app_ui_win_id_t win_id; /**< 窗口 ID */
     uint8_t open_args_len; /**< 打开参数字节数；0 表示无参 */
     uint8_t open_args[APP_UI_WIN_OPEN_ARGS_MAX]; /**< show_win 入队时拷贝的参数 */
     app_ui_win_open_args_release_fn release_fn; /**< 当次 show 登记的深层释放；可为 NULL */
     void* release_user_data; /**< 传给 release_fn */
-} app_ui_win_stack_frame_t;
+} app_ui_win_stack_item_t;
 
 /**
- * @brief 全局窗口层级栈（元素为 app_ui_win_stack_frame_t，延迟初始化）
+ * @brief 全局窗口层级栈（元素为 app_ui_win_stack_item_t，延迟初始化）
  */
 static stack_t* s_ui_layer_stack;
 
@@ -47,19 +47,19 @@ static stack_t* s_ui_layer_stack;
 static bool s_allow_empty_stack;
 
 /**
- * @brief 帧内 open_args 指针；无参时为 NULL
+ * @brief 栈项内 open_args 指针；无参时为 NULL
  *
- * @param frame 层栈帧
+ * @param item 层栈项
  *
  * @return 传给生命周期回调的 open_args
  */
-static const void* frame_open_args_ptr(const app_ui_win_stack_frame_t* frame)
+static const void* item_open_args_ptr(const app_ui_win_stack_item_t* item)
 {
-    if (frame == NULL || frame->open_args_len == 0U)
+    if (item == NULL || item->open_args_len == 0U)
     {
         return NULL;
     }
-    return frame->open_args;
+    return item->open_args;
 }
 
 /**
@@ -95,7 +95,7 @@ static bool layer_stack_ensure(void)
     }
 
     s_ui_layer_stack =
-        stack_create(APP_UI_WIN_LAYER_STACK_CAPACITY, sizeof(app_ui_win_stack_frame_t));
+        stack_create(APP_UI_WIN_LAYER_STACK_CAPACITY, sizeof(app_ui_win_stack_item_t));
     if (s_ui_layer_stack != NULL)
     {
         LV_LOG_USER("win manage: layer stack created, capacity=%u",
@@ -110,13 +110,13 @@ static bool layer_stack_ensure(void)
 }
 
 /**
- * @brief 查看栈顶帧（不弹出）
+ * @brief 查看栈顶项（不弹出）
  *
- * @param out 输出帧；不可为 NULL
+ * @param out 输出栈项；不可为 NULL
  *
  * @return 成功 true，栈空或失败 false
  */
-static bool stack_peek_frame(app_ui_win_stack_frame_t* out)
+static bool stack_peek_item(app_ui_win_stack_item_t* out)
 {
     if (out == NULL)
     {
@@ -126,14 +126,14 @@ static bool stack_peek_frame(app_ui_win_stack_frame_t* out)
 }
 
 /**
- * @brief 按自底索引取帧
+ * @brief 按自底索引取栈项
  *
  * @param index 自栈底起的下标
- * @param out 输出帧；不可为 NULL
+ * @param out 输出栈项；不可为 NULL
  *
  * @return 成功 true，否则 false
  */
-static bool stack_lookup_frame(size_t index, app_ui_win_stack_frame_t* out)
+static bool stack_lookup_item(size_t index, app_ui_win_stack_item_t* out)
 {
     if (out == NULL)
     {
@@ -149,14 +149,14 @@ static bool stack_lookup_frame(size_t index, app_ui_win_stack_frame_t* out)
  */
 static const app_ui_win_registry_ops_t* get_top_win_ops(void)
 {
-    app_ui_win_stack_frame_t frame;
+    app_ui_win_stack_item_t item;
 
-    if (!stack_peek_frame(&frame))
+    if (!stack_peek_item(&item))
     {
         return NULL;
     }
 
-    return app_ui_win_registry_find_ops_by_id(frame.win_id);
+    return app_ui_win_registry_find_ops_by_id(item.win_id);
 }
 
 /**
@@ -173,9 +173,9 @@ static size_t win_manage_find_stack_index_for_id(app_ui_win_id_t win_id)
 
     for (i = 0; i < d; ++i)
     {
-        app_ui_win_stack_frame_t on_stack;
+        app_ui_win_stack_item_t on_stack;
 
-        if (stack_lookup_frame(i, &on_stack))
+        if (stack_lookup_item(i, &on_stack))
         {
             if (on_stack.win_id == win_id)
             {
@@ -187,53 +187,53 @@ static size_t win_manage_find_stack_index_for_id(app_ui_win_id_t win_id)
 }
 
 /**
- * @brief 写入帧的 open_args 字段（浅拷贝；len 为 0 时清空）
+ * @brief 写入栈项的 open_args 字段（浅拷贝；len 为 0 时清空）
  *
- * @param frame 目标帧
+ * @param item 目标栈项
  * @param open_args 参数；len 为 0 时忽略
  * @param open_args_len 字节数；须 ≤ APP_UI_WIN_OPEN_ARGS_MAX
  */
-static void frame_write_open_args(app_ui_win_stack_frame_t* frame, const void* open_args,
+static void item_write_open_args(app_ui_win_stack_item_t* item, const void* open_args,
                                   size_t open_args_len)
 {
-    frame->open_args_len = (uint8_t)open_args_len;
+    item->open_args_len = (uint8_t)open_args_len;
     if (open_args_len == 0U)
     {
-        memset(frame->open_args, 0, sizeof(frame->open_args));
+        memset(item->open_args, 0, sizeof(item->open_args));
         return;
     }
-    memcpy(frame->open_args, open_args, open_args_len);
+    memcpy(item->open_args, open_args, open_args_len);
     if (open_args_len < (size_t)APP_UI_WIN_OPEN_ARGS_MAX)
     {
-        memset(frame->open_args + open_args_len, 0,
+        memset(item->open_args + open_args_len, 0,
                (size_t)APP_UI_WIN_OPEN_ARGS_MAX - open_args_len);
     }
 }
 
 /**
- * @brief 按帧上登记的 release_fn 释放浅拷贝内的深层资源（不修改栈内帧）
+ * @brief 按栈项上登记的 release_fn 释放浅拷贝内的深层资源（不修改栈内项）
  *
- * @param frame 帧副本；可为 NULL
+ * @param item 栈项副本；可为 NULL
  */
-static void frame_release_open_args(app_ui_win_stack_frame_t* frame)
+static void item_release_open_args(app_ui_win_stack_item_t* item)
 {
     app_ui_win_open_args_release_fn release_fn;
 
-    if (frame == NULL || frame->open_args_len == 0U || frame->release_fn == NULL)
+    if (item == NULL || item->open_args_len == 0U || item->release_fn == NULL)
     {
         return;
     }
 
-    release_fn = frame->release_fn;
-    frame->release_fn = NULL;
+    release_fn = item->release_fn;
+    item->release_fn = NULL;
     LV_LOG_USER("win manage: open_args_release name=%s len=%u",
-                win_manage_id_name(frame->win_id), (unsigned)frame->open_args_len);
-    release_fn(frame->win_id, frame->open_args, (size_t)frame->open_args_len,
-               frame->release_user_data);
+                win_manage_id_name(item->win_id), (unsigned)item->open_args_len);
+    release_fn(item->win_id, item->open_args, (size_t)item->open_args_len,
+               item->release_user_data);
 }
 
 /**
- * @brief 调用当次 show 的 release_fn（入帧失败时释放新参）
+ * @brief 调用当次 show 的 release_fn（入栈失败时释放新参）
  *
  * @param win_id 窗口 ID
  * @param open_args 参数缓冲；可为 NULL
@@ -257,7 +257,7 @@ static void win_manage_invoke_open_args_release(app_ui_win_id_t win_id, void* op
 }
 
 /**
- * @brief 覆写栈内指定 win_id 帧的 open_args 与 release；成功后释放旧参深层资源
+ * @brief 覆写栈内指定 win_id 栈项的 open_args 与 release；成功后释放旧参深层资源
  *
  * @param win_id 目标窗口 ID
  * @param open_args 新参数；可为 NULL（此时 open_args_len 须为 0）
@@ -267,34 +267,34 @@ static void win_manage_invoke_open_args_release(app_ui_win_id_t win_id, void* op
  *
  * @return 找到并写入 true；未找到或写入失败 false（失败时不释放旧参）
  */
-static bool stack_frame_set_open_args(app_ui_win_id_t win_id, const void* open_args,
+static bool stack_item_set_open_args(app_ui_win_id_t win_id, const void* open_args,
                                       size_t open_args_len,
                                       app_ui_win_open_args_release_fn release_fn,
                                       void* release_user_data)
 {
     const size_t index = win_manage_find_stack_index_for_id(win_id);
-    app_ui_win_stack_frame_t old_frame;
-    app_ui_win_stack_frame_t new_frame;
+    app_ui_win_stack_item_t old_item;
+    app_ui_win_stack_item_t new_item;
 
     if (index == (size_t)-1)
     {
         return false;
     }
-    if (!stack_lookup_frame(index, &old_frame) || old_frame.win_id != win_id)
+    if (!stack_lookup_item(index, &old_item) || old_item.win_id != win_id)
     {
         return false;
     }
 
-    new_frame = old_frame;
-    frame_write_open_args(&new_frame, open_args, open_args_len);
-    new_frame.release_fn = release_fn;
-    new_frame.release_user_data = release_user_data;
-    if (!stack_replace(s_ui_layer_stack, index, &new_frame))
+    new_item = old_item;
+    item_write_open_args(&new_item, open_args, open_args_len);
+    new_item.release_fn = release_fn;
+    new_item.release_user_data = release_user_data;
+    if (!stack_replace(s_ui_layer_stack, index, &new_item))
     {
         return false;
     }
 
-    frame_release_open_args(&old_frame);
+    item_release_open_args(&old_item);
     return true;
 }
 
@@ -329,9 +329,9 @@ static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
 
     if (i == d - 1U)
     {
-        app_ui_win_stack_frame_t top;
+        app_ui_win_stack_item_t top;
 
-        if (!stack_peek_frame(&top))
+        if (!stack_peek_item(&top))
         {
             return false;
         }
@@ -342,15 +342,15 @@ static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
         {
             LV_LOG_USER("win manage raise: on_activate name=%s",
                         win_manage_ops_name(target));
-            target->on_activate(top.win_id, frame_open_args_ptr(&top));
+            target->on_activate(top.win_id, item_open_args_ptr(&top));
         }
         return true;
     }
 
     {
-        app_ui_win_stack_frame_t top;
+        app_ui_win_stack_item_t top;
 
-        if (stack_peek_frame(&top))
+        if (stack_peek_item(&top))
         {
             const app_ui_win_registry_ops_t* const top_o =
                 app_ui_win_registry_find_ops_by_id(top.win_id);
@@ -359,7 +359,7 @@ static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
             {
                 LV_LOG_USER("win manage raise: on_deactivate name=%s",
                             win_manage_ops_name(top_o));
-                top_o->on_deactivate(top.win_id, frame_open_args_ptr(&top));
+                top_o->on_deactivate(top.win_id, item_open_args_ptr(&top));
             }
         }
     }
@@ -372,9 +372,9 @@ static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
     }
 
     {
-        app_ui_win_stack_frame_t top;
+        app_ui_win_stack_item_t top;
 
-        if (!stack_peek_frame(&top))
+        if (!stack_peek_item(&top))
         {
             return false;
         }
@@ -385,7 +385,7 @@ static bool win_manage_raise_existing_to_top(app_ui_win_id_t win_id)
         {
             LV_LOG_USER("win manage raise: on_activate name=%s",
                         win_manage_ops_name(target));
-            target->on_activate(top.win_id, frame_open_args_ptr(&top));
+            target->on_activate(top.win_id, item_open_args_ptr(&top));
         }
     }
 
@@ -437,14 +437,14 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
 
     if (app_ui_win_manage_win_is_open(win_id))
     {
-        app_ui_win_stack_frame_t frame;
+        app_ui_win_stack_item_t item;
 
-        if (!stack_frame_set_open_args(win_id, open_args, open_args_len, release_fn,
+        if (!stack_item_set_open_args(win_id, open_args, open_args_len, release_fn,
                                        release_user_data))
         {
             LV_LOG_WARN("win manage show: overwrite open_args failed, name=%s",
                         win_manage_id_name(win_id));
-            /* 新参未入帧；入队时已托管的深层资源须在此释放 */
+            /* 新参未入栈；入队时已托管的深层资源须在此释放 */
             win_manage_invoke_open_args_release(win_id, (void*)open_args, open_args_len,
                                                 release_fn, release_user_data);
             return false;
@@ -452,7 +452,7 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
 
         if (app_ui_win_manage_win_is_top(win_id))
         {
-            if (!stack_peek_frame(&frame))
+            if (!stack_peek_item(&item))
             {
                 return false;
             }
@@ -463,7 +463,7 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
                         (unsigned)open_args_len);
             if (ops->on_activate != NULL)
             {
-                ops->on_activate(win_id, frame_open_args_ptr(&frame));
+                ops->on_activate(win_id, item_open_args_ptr(&item));
             }
             return true;
         }
@@ -477,9 +477,9 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
 
     if (stack_depth(s_ui_layer_stack) > 0U)
     {
-        app_ui_win_stack_frame_t prev;
+        app_ui_win_stack_item_t prev;
 
-        if (stack_peek_frame(&prev))
+        if (stack_peek_item(&prev))
         {
             const app_ui_win_registry_ops_t* const prev_ops =
                 app_ui_win_registry_find_ops_by_id(prev.win_id);
@@ -488,21 +488,21 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
             {
                 LV_LOG_USER("win manage show: on_deactivate name=%s",
                             win_manage_ops_name(prev_ops));
-                prev_ops->on_deactivate(prev.win_id, frame_open_args_ptr(&prev));
+                prev_ops->on_deactivate(prev.win_id, item_open_args_ptr(&prev));
             }
         }
     }
 
     {
-        app_ui_win_stack_frame_t push_frame;
+        app_ui_win_stack_item_t push_item;
 
-        memset(&push_frame, 0, sizeof(push_frame));
-        push_frame.win_id = win_id;
-        frame_write_open_args(&push_frame, open_args, open_args_len);
-        push_frame.release_fn = release_fn;
-        push_frame.release_user_data = release_user_data;
+        memset(&push_item, 0, sizeof(push_item));
+        push_item.win_id = win_id;
+        item_write_open_args(&push_item, open_args, open_args_len);
+        push_item.release_fn = release_fn;
+        push_item.release_user_data = release_user_data;
 
-        if (!stack_push(s_ui_layer_stack, &push_frame))
+        if (!stack_push(s_ui_layer_stack, &push_item))
         {
             LV_LOG_WARN(
                 "win manage show: stack full, win_id=%u name=%s depth=%u overflows=%u",
@@ -510,23 +510,23 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
                 (unsigned)stack_depth(s_ui_layer_stack),
                 (unsigned)stack_get_overflow_count(s_ui_layer_stack));
             /* 入队成功后深层资源已托管；压栈失败须释放本次参 */
-            frame_release_open_args(&push_frame);
+            item_release_open_args(&push_item);
             return false;
         }
     }
 
     {
-        app_ui_win_stack_frame_t top;
+        app_ui_win_stack_item_t top;
 
-        if (!stack_peek_frame(&top))
+        if (!stack_peek_item(&top))
         {
             LV_LOG_WARN("win manage show: peek after push failed, win_id=%u",
                         (unsigned)win_id);
             return false;
         }
 
-        /* peek 为帧副本；open_args 仅在本回调链内有效，勿跨回调缓存指针 */
-        args_for_cb = frame_open_args_ptr(&top);
+        /* peek 为栈项副本；open_args 仅在本回调链内有效，勿跨回调缓存指针 */
+        args_for_cb = item_open_args_ptr(&top);
 
         LV_LOG_USER("win manage show: win_id=%u name=%s depth=%u open_args_len=%u",
                     (unsigned)win_id, win_manage_id_name(win_id),
@@ -559,8 +559,8 @@ bool win_manage_show_win_apply(app_ui_win_id_t win_id, const void* open_args,
 
 bool win_manage_close_top_win_apply(void)
 {
-    app_ui_win_stack_frame_t top;
-    app_ui_win_stack_frame_t next;
+    app_ui_win_stack_item_t top;
+    app_ui_win_stack_item_t next;
     const app_ui_win_registry_ops_t* top_o;
     const app_ui_win_registry_ops_t* next_o = NULL;
     bool have_next = false;
@@ -578,7 +578,7 @@ bool win_manage_close_top_win_apply(void)
         return false;
     }
 
-    if (!stack_peek_frame(&top))
+    if (!stack_peek_item(&top))
     {
         LV_LOG_WARN("win manage close top: stack_peek failed, depth=%u", (unsigned)depth);
         return false;
@@ -587,7 +587,7 @@ bool win_manage_close_top_win_apply(void)
     top_o = app_ui_win_registry_find_ops_by_id(top.win_id);
 
     /* 先取下层：必须先 lv_scr_load 再 del 旧活动屏，否则 act_scr=NULL 时切屏可空转 */
-    if (depth >= 2U && stack_lookup_frame(depth - 2U, &next))
+    if (depth >= 2U && stack_lookup_item(depth - 2U, &next))
     {
         next_o = app_ui_win_registry_find_ops_by_id(next.win_id);
         have_next = true;
@@ -599,23 +599,23 @@ bool win_manage_close_top_win_apply(void)
     if (top_o != NULL && top_o->on_deactivate != NULL)
     {
         LV_LOG_USER("win manage close top: on_deactivate name=%s", win_manage_ops_name(top_o));
-        top_o->on_deactivate(top.win_id, frame_open_args_ptr(&top));
+        top_o->on_deactivate(top.win_id, item_open_args_ptr(&top));
     }
 
     if (have_next && next_o != NULL && next_o->on_activate != NULL)
     {
         LV_LOG_USER("win manage close top: on_activate name=%s (before destroy)",
                     win_manage_ops_name(next_o));
-        next_o->on_activate(next.win_id, frame_open_args_ptr(&next));
+        next_o->on_activate(next.win_id, item_open_args_ptr(&next));
     }
 
     if (top_o != NULL && top_o->on_destroy != NULL)
     {
         LV_LOG_USER("win manage close top: on_destroy name=%s", win_manage_ops_name(top_o));
-        top_o->on_destroy(top.win_id, frame_open_args_ptr(&top));
+        top_o->on_destroy(top.win_id, item_open_args_ptr(&top));
     }
 
-    frame_release_open_args(&top);
+    item_release_open_args(&top);
     (void)stack_pop(s_ui_layer_stack, (void**)&top);
 
     LV_LOG_USER("win manage close top: done depth=%u top=%s",
@@ -674,31 +674,31 @@ size_t app_ui_win_manage_get_stack_capacity(void)
 
 app_ui_win_id_t app_ui_win_manage_get_top_win_id(void)
 {
-    app_ui_win_stack_frame_t frame;
+    app_ui_win_stack_item_t item;
 
-    if (!stack_peek_frame(&frame))
+    if (!stack_peek_item(&item))
     {
         return APP_UI_WIN_ID_INVALID;
     }
 
-    return frame.win_id;
+    return item.win_id;
 }
 
 app_ui_win_id_t app_ui_win_manage_get_win_id_at(size_t index_from_bottom)
 {
-    app_ui_win_stack_frame_t frame;
+    app_ui_win_stack_item_t item;
 
     if (s_ui_layer_stack == NULL)
     {
         return APP_UI_WIN_ID_INVALID;
     }
 
-    if (!stack_lookup_frame(index_from_bottom, &frame))
+    if (!stack_lookup_item(index_from_bottom, &item))
     {
         return APP_UI_WIN_ID_INVALID;
     }
 
-    return frame.win_id;
+    return item.win_id;
 }
 
 app_ui_win_id_t app_ui_win_manage_get_win_id_above(app_ui_win_id_t win_id, size_t steps)

@@ -28,7 +28,7 @@ extern "C"
 #endif
 
 /**
- * @brief 释放 show 时浅拷贝所引用的深层资源（勿 free 帧内 open_args 缓冲本身）
+ * @brief 释放 show 时浅拷贝所引用的深层资源（勿 free 栈项内 open_args 缓冲本身）
  *
  * @param win_id 窗口 ID
  * @param open_args 参数副本；非 NULL 且 open_args_len > 0
@@ -41,11 +41,11 @@ typedef void (*app_ui_win_open_args_release_fn)(app_ui_win_id_t win_id, void* op
 /**
  * @brief 请求显示窗口（入队；真正 create/activate/切屏在 deferred_process）
  *
- * 未打开则入队压栈；已打开则入队：覆写帧内 open_args 并 on_activate（已顶亦同；非顶先抬升）。
+ * 未打开则入队压栈；已打开则入队：覆写栈项内 open_args 并 on_activate（已顶亦同；非顶先抬升）。
  * 宿主须在每次 lv_timer_handler() 之后调用 app_ui_win_manage_deferred_process()。
  * open_args 在入队时浅拷贝；局部结构体可安全传入。不重跑 on_create。
- * release_fn 非 NULL 时：本函数返回 true 后深层资源交由层栈托管，记在本帧；
- * 覆写成功后释放旧参、on_destroy 后释放本帧参、入帧失败则释放本次新参。失败入队则仍归调用方。
+ * release_fn 非 NULL 时：本函数返回 true 后深层资源交由层栈托管，记在本栈项；
+ * 覆写成功后释放旧参、on_destroy 后释放本栈项参、入栈失败则释放本次新参。失败入队则仍归调用方。
  *
  * @param win_id 窗口 ID
  * @param open_args 打开参数；可为 NULL（此时 open_args_len 须为 0）
