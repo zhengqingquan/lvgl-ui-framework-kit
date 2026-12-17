@@ -11,7 +11,8 @@
 | `app_ui_keys` | 逻辑按键白名单 → 投递栈顶 `on_event` |
 | `app_ui_logical_deliver_stack` | 同步投递链环路检测 |
 | `app_ui_thread_schedule` | 跨线程回调入队，主线程 `process` |
-| `jx_queue` / `jx_stack` | 定长队列与栈 |
+| `jx_queue` / `jx_stack` | 定长队列与栈（含 threadsafe） |
+| `jx_lock` | 可插拔锁，供 threadsafe 包装共用 |
 
 ## 目录
 
@@ -24,8 +25,9 @@ src/app_ui_win_registry/       # 窗口登记（含示例 ID 头，可替换）
 src/app_ui_keys/               # 逻辑按键路由
 src/app_ui_logical_deliver_stack/ # 同步投递环检测
 src/app_ui_thread_schedule/    # 跨线程 UI 回调队列
-deps/jx_queue/                 # 定长队列
-deps/jx_stack/                 # 定长栈
+deps/jx_queue/                 # 定长队列（含 threadsafe）
+deps/jx_stack/                 # 定长栈（含 threadsafe）
+deps/jx_lock/                  # 可插拔锁（threadsafe 共用）
 demo/                          # PC 能力演示（可选）
 ```
 

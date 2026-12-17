@@ -6,8 +6,9 @@
 #
 # 目录约定：按功能分目录，.c / .h 成对
 #   src/<module>/     各功能模块（#include "<module>/<header>.h"）
-#   deps/jx_queue/    定长队列
-#   deps/jx_stack/    定长栈
+#   deps/jx_queue/    定长队列（含 threadsafe）
+#   deps/jx_stack/    定长栈（含 threadsafe）
+#   deps/jx_lock/     可插拔锁（threadsafe 共用）
 # =============================================================================
 
 cmake_minimum_required(VERSION 3.16)
@@ -31,12 +32,13 @@ add_library(lvgl_ui_framework_kit STATIC ${LVGL_UI_FW_SOURCES})
 
 # PUBLIC include：
 #   src/              → #include "app_ui_event/app_ui_event.h" 等
-#   deps/jx_queue|stack → #include "jx_queue.h" / "jx_stack.h"
+#   deps/jx_*         → #include "jx_queue.h" / "jx_stack.h" / "jx_lock.h"
 target_include_directories(lvgl_ui_framework_kit
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/deps/jx_queue
         ${CMAKE_CURRENT_SOURCE_DIR}/deps/jx_stack
+        ${CMAKE_CURRENT_SOURCE_DIR}/deps/jx_lock
 )
 
 # pthread 仅实现层使用（thread_schedule / event FIFO），不向外传播
@@ -53,6 +55,9 @@ install(DIRECTORY src/
 )
 install(FILES
     deps/jx_queue/jx_queue.h
+    deps/jx_queue/jx_queue_threadsafe.h
     deps/jx_stack/jx_stack.h
+    deps/jx_stack/jx_stack_threadsafe.h
+    deps/jx_lock/jx_lock.h
     DESTINATION include
 )
