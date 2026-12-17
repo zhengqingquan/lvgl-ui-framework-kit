@@ -35,9 +35,10 @@ static void refresh_body(void)
              "* Window registry + stack show/raise/close\n"
              "* Event FIFO: top / top_down / win / broadcast\n"
              "* Key whitelist feed -> top on_event\n"
-             "* app_ui_thread_schedule cross-thread queue\n"
+             "* thread_schedule: worker or UI defer\n"
+             "* Event param: len=0 / shallow POD / release_fn\n"
              "* logical_deliver_stack loop guard\n"
-             "\nWorker tick (async): %u",
+             "\nWorker tick (async broadcast): %u",
              s_worker_seen);
     lv_label_set_text(s_body, buf);
 }
