@@ -29,40 +29,48 @@ struct jx_queue_threadsafe
  * @brief 对本队列加锁（queue / lock_ops / lock 已有效）
  *
  * @param queue 队列
+ *
+ * @return 成功 0，失败非 0
  */
-static void threadsafe_lock(jx_queue_threadsafe_t* queue)
+static int threadsafe_lock(jx_queue_threadsafe_t* queue)
 {
-    queue->lock_ops->lock(queue->lock);
+    return queue->lock_ops->lock(queue->lock);
 }
 
 /**
  * @brief 对本队列解锁
  *
  * @param queue 队列
+ *
+ * @return 成功 0，失败非 0
  */
-static void threadsafe_unlock(jx_queue_threadsafe_t* queue)
+static int threadsafe_unlock(jx_queue_threadsafe_t* queue)
 {
-    queue->lock_ops->unlock(queue->lock);
+    return queue->lock_ops->unlock(queue->lock);
 }
 
 /**
  * @brief const 路径加锁（仅用于读路径；底层锁对象本身非 const）
  *
  * @param queue 队列
+ *
+ * @return 成功 0，失败非 0
  */
-static void threadsafe_lock_const(const jx_queue_threadsafe_t* queue)
+static int threadsafe_lock_const(const jx_queue_threadsafe_t* queue)
 {
-    queue->lock_ops->lock(queue->lock);
+    return queue->lock_ops->lock(queue->lock);
 }
 
 /**
  * @brief const 路径解锁
  *
  * @param queue 队列
+ *
+ * @return 成功 0，失败非 0
  */
-static void threadsafe_unlock_const(const jx_queue_threadsafe_t* queue)
+static int threadsafe_unlock_const(const jx_queue_threadsafe_t* queue)
 {
-    queue->lock_ops->unlock(queue->lock);
+    return queue->lock_ops->unlock(queue->lock);
 }
 
 const char* jx_queue_threadsafe_version(void)
@@ -158,9 +166,13 @@ void jx_queue_reset_threadsafe(jx_queue_threadsafe_t* queue)
         return;
     }
 
-    threadsafe_lock(queue);
+    if (threadsafe_lock(queue) != 0)
+    {
+        return;
+    }
+
     jx_queue_reset(queue->inner);
-    threadsafe_unlock(queue);
+    (void)threadsafe_unlock(queue);
 }
 
 bool jx_queue_is_empty_threadsafe(const jx_queue_threadsafe_t* queue)
@@ -172,9 +184,17 @@ bool jx_queue_is_empty_threadsafe(const jx_queue_threadsafe_t* queue)
         return true;
     }
 
-    threadsafe_lock_const(queue);
+    if (threadsafe_lock_const(queue) != 0)
+    {
+        return true;
+    }
+
     empty = jx_queue_is_empty(queue->inner);
-    threadsafe_unlock_const(queue);
+    if (threadsafe_unlock_const(queue) != 0)
+    {
+        return true;
+    }
+
     return empty;
 }
 
@@ -187,9 +207,17 @@ size_t jx_queue_depth_threadsafe(const jx_queue_threadsafe_t* queue)
         return 0U;
     }
 
-    threadsafe_lock_const(queue);
+    if (threadsafe_lock_const(queue) != 0)
+    {
+        return 0U;
+    }
+
     depth = jx_queue_depth(queue->inner);
-    threadsafe_unlock_const(queue);
+    if (threadsafe_unlock_const(queue) != 0)
+    {
+        return 0U;
+    }
+
     return depth;
 }
 
@@ -202,9 +230,17 @@ bool jx_queue_is_full_threadsafe(const jx_queue_threadsafe_t* queue)
         return true;
     }
 
-    threadsafe_lock_const(queue);
+    if (threadsafe_lock_const(queue) != 0)
+    {
+        return true;
+    }
+
     full = jx_queue_is_full(queue->inner);
-    threadsafe_unlock_const(queue);
+    if (threadsafe_unlock_const(queue) != 0)
+    {
+        return true;
+    }
+
     return full;
 }
 
@@ -217,9 +253,17 @@ bool jx_queue_peek_threadsafe(const jx_queue_threadsafe_t* queue, void** item)
         return false;
     }
 
-    threadsafe_lock_const(queue);
+    if (threadsafe_lock_const(queue) != 0)
+    {
+        return false;
+    }
+
     ok = jx_queue_peek(queue->inner, item);
-    threadsafe_unlock_const(queue);
+    if (threadsafe_unlock_const(queue) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -232,9 +276,17 @@ bool jx_queue_peek_rear_threadsafe(const jx_queue_threadsafe_t* queue, void** it
         return false;
     }
 
-    threadsafe_lock_const(queue);
+    if (threadsafe_lock_const(queue) != 0)
+    {
+        return false;
+    }
+
     ok = jx_queue_peek_rear(queue->inner, item);
-    threadsafe_unlock_const(queue);
+    if (threadsafe_unlock_const(queue) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -248,9 +300,17 @@ bool jx_queue_lookup_threadsafe(const jx_queue_threadsafe_t* queue, size_t index
         return false;
     }
 
-    threadsafe_lock_const(queue);
+    if (threadsafe_lock_const(queue) != 0)
+    {
+        return false;
+    }
+
     ok = jx_queue_lookup(queue->inner, index, item);
-    threadsafe_unlock_const(queue);
+    if (threadsafe_unlock_const(queue) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -263,9 +323,17 @@ bool jx_queue_enqueue_threadsafe(jx_queue_threadsafe_t* queue, const void* item)
         return false;
     }
 
-    threadsafe_lock(queue);
+    if (threadsafe_lock(queue) != 0)
+    {
+        return false;
+    }
+
     ok = jx_queue_enqueue(queue->inner, item);
-    threadsafe_unlock(queue);
+    if (threadsafe_unlock(queue) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -278,9 +346,17 @@ bool jx_queue_dequeue_threadsafe(jx_queue_threadsafe_t* queue, void** item)
         return false;
     }
 
-    threadsafe_lock(queue);
+    if (threadsafe_lock(queue) != 0)
+    {
+        return false;
+    }
+
     ok = jx_queue_dequeue(queue->inner, item);
-    threadsafe_unlock(queue);
+    if (threadsafe_unlock(queue) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -293,9 +369,17 @@ uint32_t jx_queue_get_overflow_count_threadsafe(const jx_queue_threadsafe_t* que
         return 0U;
     }
 
-    threadsafe_lock_const(queue);
+    if (threadsafe_lock_const(queue) != 0)
+    {
+        return 0U;
+    }
+
     n = jx_queue_get_overflow_count(queue->inner);
-    threadsafe_unlock_const(queue);
+    if (threadsafe_unlock_const(queue) != 0)
+    {
+        return 0U;
+    }
+
     return n;
 }
 
@@ -306,7 +390,11 @@ void jx_queue_reset_overflow_count_threadsafe(jx_queue_threadsafe_t* queue)
         return;
     }
 
-    threadsafe_lock(queue);
+    if (threadsafe_lock(queue) != 0)
+    {
+        return;
+    }
+
     jx_queue_reset_overflow_count(queue->inner);
-    threadsafe_unlock(queue);
+    (void)threadsafe_unlock(queue);
 }

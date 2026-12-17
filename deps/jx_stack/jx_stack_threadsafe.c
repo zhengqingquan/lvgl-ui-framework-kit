@@ -29,40 +29,48 @@ struct jx_stack_threadsafe
  * @brief 对本栈加锁
  *
  * @param stack 栈
+ *
+ * @return 成功 0，失败非 0
  */
-static void threadsafe_lock(jx_stack_threadsafe_t* stack)
+static int threadsafe_lock(jx_stack_threadsafe_t* stack)
 {
-    stack->lock_ops->lock(stack->lock);
+    return stack->lock_ops->lock(stack->lock);
 }
 
 /**
  * @brief 对本栈解锁
  *
  * @param stack 栈
+ *
+ * @return 成功 0，失败非 0
  */
-static void threadsafe_unlock(jx_stack_threadsafe_t* stack)
+static int threadsafe_unlock(jx_stack_threadsafe_t* stack)
 {
-    stack->lock_ops->unlock(stack->lock);
+    return stack->lock_ops->unlock(stack->lock);
 }
 
 /**
  * @brief const 路径加锁
  *
  * @param stack 栈
+ *
+ * @return 成功 0，失败非 0
  */
-static void threadsafe_lock_const(const jx_stack_threadsafe_t* stack)
+static int threadsafe_lock_const(const jx_stack_threadsafe_t* stack)
 {
-    stack->lock_ops->lock(stack->lock);
+    return stack->lock_ops->lock(stack->lock);
 }
 
 /**
  * @brief const 路径解锁
  *
  * @param stack 栈
+ *
+ * @return 成功 0，失败非 0
  */
-static void threadsafe_unlock_const(const jx_stack_threadsafe_t* stack)
+static int threadsafe_unlock_const(const jx_stack_threadsafe_t* stack)
 {
-    stack->lock_ops->unlock(stack->lock);
+    return stack->lock_ops->unlock(stack->lock);
 }
 
 const char* jx_stack_threadsafe_version(void)
@@ -158,9 +166,13 @@ void jx_stack_reset_threadsafe(jx_stack_threadsafe_t* stack)
         return;
     }
 
-    threadsafe_lock(stack);
+    if (threadsafe_lock(stack) != 0)
+    {
+        return;
+    }
+
     stack_reset(stack->inner);
-    threadsafe_unlock(stack);
+    (void)threadsafe_unlock(stack);
 }
 
 bool jx_stack_is_empty_threadsafe(const jx_stack_threadsafe_t* stack)
@@ -172,9 +184,17 @@ bool jx_stack_is_empty_threadsafe(const jx_stack_threadsafe_t* stack)
         return true;
     }
 
-    threadsafe_lock_const(stack);
+    if (threadsafe_lock_const(stack) != 0)
+    {
+        return true;
+    }
+
     empty = stack_is_empty(stack->inner);
-    threadsafe_unlock_const(stack);
+    if (threadsafe_unlock_const(stack) != 0)
+    {
+        return true;
+    }
+
     return empty;
 }
 
@@ -187,9 +207,17 @@ size_t jx_stack_depth_threadsafe(const jx_stack_threadsafe_t* stack)
         return 0U;
     }
 
-    threadsafe_lock_const(stack);
+    if (threadsafe_lock_const(stack) != 0)
+    {
+        return 0U;
+    }
+
     depth = stack_depth(stack->inner);
-    threadsafe_unlock_const(stack);
+    if (threadsafe_unlock_const(stack) != 0)
+    {
+        return 0U;
+    }
+
     return depth;
 }
 
@@ -202,9 +230,17 @@ bool jx_stack_is_full_threadsafe(const jx_stack_threadsafe_t* stack)
         return true;
     }
 
-    threadsafe_lock_const(stack);
+    if (threadsafe_lock_const(stack) != 0)
+    {
+        return true;
+    }
+
     full = stack_is_full(stack->inner);
-    threadsafe_unlock_const(stack);
+    if (threadsafe_unlock_const(stack) != 0)
+    {
+        return true;
+    }
+
     return full;
 }
 
@@ -217,9 +253,17 @@ bool jx_stack_peek_threadsafe(const jx_stack_threadsafe_t* stack, void** item)
         return false;
     }
 
-    threadsafe_lock_const(stack);
+    if (threadsafe_lock_const(stack) != 0)
+    {
+        return false;
+    }
+
     ok = stack_peek(stack->inner, item);
-    threadsafe_unlock_const(stack);
+    if (threadsafe_unlock_const(stack) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -233,9 +277,17 @@ bool jx_stack_lookup_threadsafe(const jx_stack_threadsafe_t* stack, size_t index
         return false;
     }
 
-    threadsafe_lock_const(stack);
+    if (threadsafe_lock_const(stack) != 0)
+    {
+        return false;
+    }
+
     ok = stack_lookup(stack->inner, index, item);
-    threadsafe_unlock_const(stack);
+    if (threadsafe_unlock_const(stack) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -249,9 +301,17 @@ bool jx_stack_replace_threadsafe(jx_stack_threadsafe_t* stack, size_t index,
         return false;
     }
 
-    threadsafe_lock(stack);
+    if (threadsafe_lock(stack) != 0)
+    {
+        return false;
+    }
+
     ok = stack_replace(stack->inner, index, item);
-    threadsafe_unlock(stack);
+    if (threadsafe_unlock(stack) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -264,9 +324,17 @@ bool jx_stack_push_threadsafe(jx_stack_threadsafe_t* stack, const void* item)
         return false;
     }
 
-    threadsafe_lock(stack);
+    if (threadsafe_lock(stack) != 0)
+    {
+        return false;
+    }
+
     ok = stack_push(stack->inner, item);
-    threadsafe_unlock(stack);
+    if (threadsafe_unlock(stack) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -279,9 +347,17 @@ bool jx_stack_pop_threadsafe(jx_stack_threadsafe_t* stack, void** item)
         return false;
     }
 
-    threadsafe_lock(stack);
+    if (threadsafe_lock(stack) != 0)
+    {
+        return false;
+    }
+
     ok = stack_pop(stack->inner, item);
-    threadsafe_unlock(stack);
+    if (threadsafe_unlock(stack) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -294,9 +370,17 @@ bool jx_stack_move_to_top_threadsafe(jx_stack_threadsafe_t* stack, size_t index)
         return false;
     }
 
-    threadsafe_lock(stack);
+    if (threadsafe_lock(stack) != 0)
+    {
+        return false;
+    }
+
     ok = stack_move_to_top(stack->inner, index);
-    threadsafe_unlock(stack);
+    if (threadsafe_unlock(stack) != 0)
+    {
+        return false;
+    }
+
     return ok;
 }
 
@@ -309,9 +393,17 @@ uint32_t jx_stack_get_overflow_count_threadsafe(const jx_stack_threadsafe_t* sta
         return 0U;
     }
 
-    threadsafe_lock_const(stack);
+    if (threadsafe_lock_const(stack) != 0)
+    {
+        return 0U;
+    }
+
     n = stack_get_overflow_count(stack->inner);
-    threadsafe_unlock_const(stack);
+    if (threadsafe_unlock_const(stack) != 0)
+    {
+        return 0U;
+    }
+
     return n;
 }
 
@@ -322,7 +414,11 @@ void jx_stack_reset_overflow_count_threadsafe(jx_stack_threadsafe_t* stack)
         return;
     }
 
-    threadsafe_lock(stack);
+    if (threadsafe_lock(stack) != 0)
+    {
+        return;
+    }
+
     stack_reset_overflow_count(stack->inner);
-    threadsafe_unlock(stack);
+    (void)threadsafe_unlock(stack);
 }

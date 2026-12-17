@@ -25,9 +25,9 @@ extern "C"
 /** @name 线程安全栈模块版本（语义化版本号） */
 /**@{*/
 #define JX_STACK_THREADSAFE_VERSION_MAJOR 1 /**< 主版本号 */
-#define JX_STACK_THREADSAFE_VERSION_MINOR 0 /**< 次版本号 */
+#define JX_STACK_THREADSAFE_VERSION_MINOR 1 /**< 次版本号 */
 #define JX_STACK_THREADSAFE_VERSION_PATCH 0 /**< 修订号 */
-#define JX_STACK_THREADSAFE_VERSION_STRING "1.0.0" /**< 完整版本字符串 */
+#define JX_STACK_THREADSAFE_VERSION_STRING "1.1.0" /**< 完整版本字符串 */
 /**@}*/
 
 typedef struct jx_stack_threadsafe jx_stack_threadsafe_t;
@@ -44,7 +44,7 @@ const char* jx_stack_threadsafe_version(void);
  *
  * @param capacity 栈容量，可为 0
  * @param elem_size 元素字节数，必须大于 0
- * @param lock_kind 内置锁类型，如 JX_LOCK_KIND_PTHREAD
+ * @param lock_kind 内置锁类型（见 jx_lock_kind_t）
  *
  * @return 成功返回栈指针，失败返回 NULL
  */
@@ -56,9 +56,12 @@ jx_stack_threadsafe_t* jx_stack_create_threadsafe(size_t capacity, size_t elem_s
  *
  * @param capacity 栈容量
  * @param elem_size 元素字节数，必须大于 0
- * @param lock_ops 锁操作表；不可为 NULL
+ * @param lock_ops 锁操作表；不可为 NULL；lock/unlock 成功须返回 0
  *
  * @return 成功返回栈指针，失败返回 NULL
+ *
+ * @note 运行期加锁/解锁失败时：写/查接口返回 false，depth/overflow 返回 0，
+ *       is_empty/is_full 按保守值 true，void 接口直接返回
  */
 jx_stack_threadsafe_t* jx_stack_create_threadsafe_with_ops(
     size_t capacity, size_t elem_size, const jx_lock_ops_t* lock_ops);
